@@ -40,7 +40,7 @@ public struct FlightEvent: Sendable, Hashable, Identifiable {
 }
 
 public struct TimelineDay: Sendable, Hashable, Identifiable {
-    /// Position in the plan; unique even if a date repeats (westward across the date line).
+    /// Position in the plan.
     public var index: Int
     public var span: TimeSpan
     /// Local date of the clock zone at the start of this day.
@@ -48,11 +48,9 @@ public struct TimelineDay: Sendable, Hashable, Identifiable {
     public var zoneIDAtStart: String
     /// Last local date lived on the ground in this day (at the end, or at the takeoff if the day ends
     /// in the air or at a landing). Differs from the start date only on a travel day that keeps an
-    /// eastward date-line jump inside it (see `days(for:)`).
+    /// date-line jump inside it (see `days(for:)`).
     public var endYear: Int, endMonth: Int, endDay: Int
     public var zoneIDAtEnd: String
-    /// The same local date as an earlier day (flying west across the date line).
-    public var repeatsDate: Bool
     public var id: Int { index }
 
     /// True when the day starts on one local date and ends on a later or earlier one.
@@ -71,7 +69,7 @@ public struct SleepAfterMidnight: Sendable, Hashable {
 }
 
 public struct TimelineLabel: Sendable, Hashable {
-    public enum Kind: Sendable, Hashable { case dayStart, hour, event(FlightEventKind) }
+    public enum Kind: Sendable, Hashable { case dayStart, hour, event(FlightEventKind), dateLine }
     public var kind: Kind
     public var date: Date
     /// Zone used to format the time.
@@ -80,8 +78,8 @@ public struct TimelineLabel: Sendable, Hashable {
     public var city: String?
     /// Vertical centre of the time text, in points from the day's top.
     public var y: CGFloat
-    /// The local date changes here inside the day (a date-line landing, or midnight in the air on a
-    /// merged travel day); the new date is shown under the time.
+    /// A landing inside the day onto a different local date (across the date line); the new date
+    /// is shown under the city.
     public var newDate: Bool = false
     /// Top and bottom of the whole label (time + optional city + optional date).
     public var top: CGFloat
@@ -120,9 +118,12 @@ public enum TimelineLayout {
     /// A landing on a new local date normally starts a new day. Two exceptions keep the date line
     /// inside the travel day rather than leaving a short scrap of a day:
     /// - A: landing with less than 12 h of the new local day left → the rest joins the travel day
-    ///   (east across the date line: one day "Wed 10 – Thu 11").
+    ///   (flying west across the date line, e.g. Honolulu → Tokyo: one day "Wed 10 – Thu 11").
     /// - B: midnight passing in the air less than 12 h before a landing that starts a new day anyway
-    ///   → no day boundary at that midnight (west across the date line: no in-flight "12 Jun" scrap).
+    ///   → no day boundary at that midnight (flying east across the date line: no in-flight scrap of a day).
+    /// - C: a landing never starts a second day with the same date (flying east across the date line, e.g.
+    ///   Tokyo → Honolulu: the
+    ///   whole of "Wed 10" is one long day, from midnight at the origin to midnight at the destination).
     public static func days(for plan: Plan) -> [TimelineDay] {
         let trip = plan.trip
         var boundaries = Set<Date>([plan.horizon.start, plan.horizon.end])
@@ -157,8 +158,15 @@ public enum TimelineLayout {
                 boundaries.remove(m)
             }
         }
+        // Rule C: never show the same date twice. Flying east across the date line, the landing
+        // goes back to the date the day started on, so the rest of that date stays in this day.
+        for s in trip.segments where boundaries.contains(s.arrival) && !midnights.contains(s.arrival) && s.arrival != plan.horizon.start {
+            if let start = boundaries.filter({ $0 < s.arrival }).max(),
+               localDate(start, trip.clockZoneID(at: start)) == localDate(s.arrival, trip.clockZoneID(at: s.arrival)) {
+                boundaries.remove(s.arrival)
+            }
+        }
         let sorted = boundaries.sorted()
-        var seen = Set<[Int]>()
         return zip(sorted, sorted.dropFirst()).enumerated().map { i, pair in
             let zone = trip.clockZoneID(at: pair.0)
             // The day's last date is the one on the ground: a day that ends in the air or at a landing
@@ -167,11 +175,54 @@ public enum TimelineLayout {
             if let s = trip.segments.first(where: { $0.departure >= pair.0 && $0.departure < pair.1 && $0.arrival >= pair.1 }) { last = s.departure }
             let endZone = trip.clockZoneID(at: last)
             let d = localDate(pair.0, zone), e = localDate(last, endZone)
-            let repeats = seen.contains([d.0, d.1, d.2])
-            seen.insert([d.0, d.1, d.2]); seen.insert([e.0, e.1, e.2])
             return TimelineDay(index: i, span: TimeSpan(pair.0, pair.1), year: d.0, month: d.1, day: d.2, zoneIDAtStart: zone,
-                               endYear: e.0, endMonth: e.1, endDay: e.2, zoneIDAtEnd: endZone, repeatsDate: repeats, lastInstant: last)
+                               endYear: e.0, endMonth: e.1, endDay: e.2, zoneIDAtEnd: endZone, lastInstant: last)
         }
+    }
+
+    // MARK: Date line
+
+    public struct DateLineCrossing: Sendable, Hashable {
+        /// Estimated instant (great-circle route at constant speed; real routes and the line's own
+        /// zigzags differ, so it's shown as approximate).
+        public var date: Date
+        public var segment: FlightSegment
+        /// Flying west across the line adds a day to the local date; flying east takes one away.
+        public var westward: Bool
+    }
+
+    /// Flights in the span that cross 180° longitude, with the estimated crossing time.
+    public static func dateLineCrossings(_ trip: Trip, in span: TimeSpan) -> [DateLineCrossing] {
+        trip.segments.compactMap { s in
+            guard let c = dateLineCrossing(s), span.contains(c.date) else { return nil }
+            return c
+        }
+    }
+
+    public static func dateLineCrossing(_ s: FlightSegment) -> DateLineCrossing? {
+        guard let a = Airports.lookup(s.origin), let b = Airports.lookup(s.destination) else { return nil }
+        func vec(_ lat: Double, _ lon: Double) -> (Double, Double, Double) {
+            let φ = lat * .pi / 180, λ = lon * .pi / 180
+            return (cos(φ) * cos(λ), cos(φ) * sin(λ), sin(φ))
+        }
+        let p = vec(a.latitude, a.longitude), q = vec(b.latitude, b.longitude)
+        let dot = max(-1, min(1, p.0 * q.0 + p.1 * q.1 + p.2 * q.2)), ω = acos(dot)
+        guard ω > 1e-6 else { return nil }
+        func lon(_ f: Double) -> Double {
+            let k1 = sin((1 - f) * ω) / sin(ω), k2 = sin(f * ω) / sin(ω)
+            return atan2(k1 * p.1 + k2 * q.1, k1 * p.0 + k2 * q.0) * 180 / .pi
+        }
+        let n = 400
+        var prev = lon(0)
+        for i in 1...n {
+            let f = Double(i) / Double(n), cur = lon(f)
+            if abs(cur - prev) > 180 {   // jumped across ±180°
+                let date = s.departure.addingTimeInterval(s.arrival.timeIntervalSince(s.departure) * (f - 0.5 / Double(n)))
+                return DateLineCrossing(date: date, segment: s, westward: prev < 0)
+            }
+            prev = cur
+        }
+        return nil
     }
 
     /// When a day ends at local midnight and that night's main sleep (on the ground or on a flight)
@@ -276,9 +327,9 @@ public enum TimelineLayout {
                                   newDate: e.kind == .landing && changesDate(e.date)))
             }
         }
-        // Midnight inside a merged travel day: keep that hour label and show the new date.
-        for t in hourTicks(trip, in: day.span) where changesDate(t) && !fixed.contains(where: { $0.date == t }) {
-            fixed.append(make(.hour, t, zone: trip.clockZoneID(at: t), city: nil, newDate: true))
+        // Where the flight crosses the date line (estimated): always labelled.
+        for c in dateLineCrossings(trip, in: day.span) {
+            fixed.append(make(.dateLine, c.date, zone: trip.clockZoneID(at: c.date), city: "Date line"))
         }
         // The day-start label yields to a flight event that would crowd it; the event takes its city,
         // so the exact event time stays beside its icon and the location is still named.

@@ -9,8 +9,9 @@ import RhythmicCore
 // Home is Singapore. What each trip is for:
 // 1. SIN → LHR, 5 Dec (3 nights in London): sleep that starts on the plane at midnight.
 // 2. LHR → LAX, 9 Dec (3 nights in Los Angeles): back-to-back trip, more westward shift.
-// 3. LAX → NRT → SIN, 12 Dec (home): east across the date line, one travel day "Sat 12 – Sun 13".
-// 4. SIN → NRT → HNL, 10 Feb 2027: west across the date line, "Wed 10 Feb (again)",
+// 3. LAX → NRT → SIN, 12 Dec (home): west across the date line (date jumps forward),
+//    one travel day "Sat 12 – Sun 13".
+// 4. SIN → NRT → HNL, 10 Feb 2027: east across the date line (date goes back), one long "Wed 10",
 //    and "Sleep at 00:30" after landing.
 enum TestTrips {
     static let idPrefix = "test-trip-"

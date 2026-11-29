@@ -13,7 +13,7 @@ Pick items up in any order; the top three are the priority.
 
 ### 2. Every day ends with sleep
 - [x] Days stay midnight to midnight. When that night's sleep starts after midnight, the midnight line shows "Sleep at 00:45" (and "· on ET 638" when it's on a flight).
-- [x] Date line stays inside the travel day: a landing with < 12 h of the new date left joins the travel day ("Wed 10 – Thu 11 Jun"); flying west, a < 12 h in-flight scrap joins the day before, then "Thu 11 Jun (again)". The landing shows the new date under the city.
+- [x] Date line stays inside the travel day. Flying west (Honolulu → Tokyo), a landing with < 12 h of the new date left joins the travel day ("Wed 10 – Thu 11 Jun"). Flying east (Tokyo → Honolulu), the date that repeats stays one long day, so no date shows twice in the picker. A dashed line marks roughly where the flight crosses the date line, and the landing shows the new date under the city.
 - [ ] Check a real date-line trip on the phone (only covered by tests and the demo trip so far).
 
 ### 3. Back-to-back trips

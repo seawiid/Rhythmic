@@ -34,6 +34,14 @@ struct TimelineLayoutTests {
         #expect(local(all[1].1.date, "Africa/Windhoek") == "2026-11-23 20:20")
     }
 
+    @Test("No date appears twice in the day picker", arguments: Scenarios.all.map(\.0))
+    func noRepeatedDates(_ name: String) {
+        let s = Scenarios.all.first { $0.0 == name }!
+        let days = TimelineLayout.days(for: plan(s.1, s.2))
+        let dates = days.map { [$0.year, $0.month, $0.day] }
+        #expect(Set(dates).count == dates.count)
+    }
+
     @Test("Days are contiguous, cover the horizon, and change length with the clock zone")
     func dayPartition() {
         let pl = plan(trip)
@@ -176,8 +184,8 @@ struct TimelineLayoutTests {
 
     // MARK: Date line and sleep after midnight
 
-    @Test("East across the date line: the landing date stays inside one travel day")
-    func dateLineEast() {
+    @Test("West across the date line (Honolulu → Tokyo): the landing date stays inside one travel day")
+    func dateLineWest() {
         let (t, p) = Scenarios.dateLine
         let pl = plan(t, p)
         let days = TimelineLayout.days(for: pl)
@@ -186,7 +194,6 @@ struct TimelineLayoutTests {
         #expect(travel.spansDates && travel.endDay == 11)
         #expect(travel.zoneIDAtStart == "Pacific/Honolulu" && travel.zoneIDAtEnd == "Asia/Tokyo")
         #expect(travel.span.duration == 29 * 3600)   // Honolulu midnight → Tokyo midnight
-        #expect(!days.contains { $0.repeatsDate })
         // The landing label shows the new date.
         let landing = TimelineLayout.labels(pl, day: travel, pointsPerHour: 40, metrics: metrics).first { $0.kind == .event(.landing) }!
         #expect(landing.newDate && landing.city == "Tokyo Narita")
@@ -194,23 +201,31 @@ struct TimelineLayoutTests {
         #expect(TimelineLayout.mainLane(pl, in: travel.span).last?.block.kind == .sleep)
     }
 
-    @Test("West across the date line: no in-flight scrap of a day, then the same date again")
-    func dateLineWest() {
+    @Test("East across the date line (Tokyo → Honolulu): one long day for the date, never the same date twice")
+    func dateLineEast() {
         var p = Preferences.demo; p.homeZoneID = "Asia/Tokyo"
         let t = Trip(id: "nrt-hnl", segments: [seg("nrt-hnl", "NRT", "HNL", dep: .init(2026, 6, 11, 21, 0), arr: .init(2026, 6, 11, 9, 0))])
         let pl = plan(t, p)
         let days = TimelineLayout.days(for: pl)
-        let i = days.firstIndex { $0.day == 11 }!
-        let flightDay = days[i], again = days[i + 1]
-        #expect(flightDay.span.end == t.segments[0].arrival)
-        #expect(flightDay.span.duration == 28 * 3600)
-        #expect(!flightDay.spansDates, "12 Jun only passes in the air, so it isn't named")
-        #expect(again.day == 11 && again.repeatsDate && again.zoneIDAtStart == "Pacific/Honolulu")
-        #expect(days.filter(\.repeatsDate).count == 1)
-        #expect(days.allSatisfy { $0.span.duration >= 12 * 3600 || $0.index == 0 || $0.index == days.count - 1 })
-        // Tokyo midnight in the air keeps its label and shows the new date.
-        let labels = TimelineLayout.labels(pl, day: flightDay, pointsPerHour: 40, metrics: metrics)
-        #expect(labels.contains { $0.newDate && $0.kind == .hour })
+        #expect(days.map(\.day) == [9, 10, 11, 12, 13])
+        let d11 = days[2]
+        #expect(!d11.spansDates && d11.zoneIDAtStart == "Asia/Tokyo" && d11.zoneIDAtEnd == "Pacific/Honolulu")
+        #expect(d11.span.duration == 43 * 3600)   // Tokyo midnight → Honolulu midnight
+        // The crossing is labelled; the landing shows the date going back.
+        let labels = TimelineLayout.labels(pl, day: d11, pointsPerHour: 40, metrics: metrics)
+        let crossing = labels.first { $0.kind == .dateLine }!
+        #expect(t.segments[0].span.contains(crossing.date))
+        #expect(labels.first { $0.kind == .event(.landing) }!.newDate)
+    }
+
+    @Test("Date-line crossings are found only on flights over 180°, inside the flight")
+    func dateLineCrossings() {
+        func c(_ o: String, _ d: String) -> TimelineLayout.DateLineCrossing? {
+            TimelineLayout.dateLineCrossing(seg("x", o, d, dep: .init(2026, 6, 10, 12, 0), arr: .init(2026, 6, 11, 12, 0)))
+        }
+        #expect(c("HNL", "NRT")?.westward == true)
+        #expect(c("NRT", "HNL")?.westward == false)
+        #expect(c("LAX", "NRT") != nil && c("SIN", "NRT") == nil && c("LHR", "LAX") == nil && c("SIN", "LHR") == nil)
     }
 
     @Test("Days away from the date line are unchanged: normal landings still start a new day")
@@ -218,7 +233,7 @@ struct TimelineLayoutTests {
         let (t, p) = Scenarios.large   // JFK → SIN, lands 05:30
         let days = TimelineLayout.days(for: plan(t, p))
         #expect(days.map(\.day) == [29, 30, 1, 2, 3, 4, 5])
-        #expect(days.allSatisfy { !$0.spansDates && !$0.repeatsDate })
+        #expect(days.allSatisfy { !$0.spansDates })
     }
 
     @Test("Sleep after midnight is shown on the midnight line, with its flight")

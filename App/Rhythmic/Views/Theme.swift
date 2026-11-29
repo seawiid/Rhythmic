@@ -206,12 +206,10 @@ enum TimeFmt {
     static func shortDate(_ d: Date, _ zone: String) -> String { formatter("dMMM", zone).string(from: d) }
     static func weekdayDay(_ d: Date, _ zone: String) -> String { formatter("EEEd", zone).string(from: d) }
 
-    /// "Wed 10 Jun"; "Wed 10 – Thu 11 Jun" for a travel day that crosses the date line;
-    /// "Thu 11 Jun (again)" for a date lived twice flying west.
+    /// "Wed 10 Jun"; "Wed 10 – Thu 11 Jun" for a travel day that crosses the date line flying west.
     static func dayLabel(_ d: TimelineDay) -> String {
-        let first = day(d.span.start, d.zoneIDAtStart)
-        if d.spansDates { return "\(weekdayDay(d.span.start, d.zoneIDAtStart)) – \(day(d.lastInstant, d.zoneIDAtEnd))" }
-        return d.repeatsDate ? "\(first) (again)" : first
+        d.spansDates ? "\(weekdayDay(d.span.start, d.zoneIDAtStart)) – \(day(d.lastInstant, d.zoneIDAtEnd))"
+                     : day(d.span.start, d.zoneIDAtStart)
     }
 
     /// Day number for the day selector: "10", or "10–11" for a date-line travel day.

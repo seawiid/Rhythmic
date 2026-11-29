@@ -83,7 +83,7 @@ struct DayTimeline: View {
         ZStack(alignment: .topTrailing) {
             ForEach(labels, id: \.self) { l in
                 VStack(alignment: .trailing, spacing: 0) {
-                    Text(TimeFmt.time(l.date, l.zoneID))
+                    Text((l.kind == .dateLine ? "~" : "") + TimeFmt.time(l.date, l.zoneID))
                         .font(.caption2.monospacedDigit().weight(isEvent(l) ? .semibold : .regular))
                         .foregroundStyle(isEvent(l) ? Palette.ink : Palette.secondary)
                         .lineLimit(1).minimumScaleFactor(0.7)
@@ -95,7 +95,7 @@ struct DayTimeline: View {
                             .frame(height: metrics.cityHeight(city), alignment: .top)
                     }
                     if l.newDate {
-                        // The local date changes here (date line): name the new date.
+                        // Landing onto another date (date line): name the new date.
                         Text(TimeFmt.weekdayDay(l.date, l.zoneID))
                             .font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.accent)
                             .lineLimit(1).minimumScaleFactor(0.75)
@@ -182,6 +182,7 @@ struct DayTimeline: View {
             }
             .accessibilityHidden(true)
         }
+        .overlay(alignment: .topLeading) { dateLines }
         .overlay(alignment: .topLeading) { nowLine }
         .background(alignment: .topLeading) {
             // Scroll anchors at each hour tick (used to open on "now" and by debug screenshots).
@@ -192,6 +193,22 @@ struct DayTimeline: View {
             }
             .accessibilityHidden(true)
         }
+    }
+
+    /// Dashed line where the flight crosses the date line (estimated), across both lanes.
+    private var dateLines: some View {
+        let crossings = TimelineLayout.dateLineCrossings(plan.trip, in: day.span)
+        return ZStack(alignment: .topLeading) {
+            ForEach(crossings, id: \.self) { c in
+                Rectangle().fill(.clear).frame(height: 1)
+                    .overlay(HLine().stroke(Palette.accent, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                    .offset(y: y(c.date) - 0.5)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(crossings.map { "Crosses the international date line at about \(TimeFmt.time($0.date, plan.trip.clockZoneID(at: $0.date))), \($0.westward ? "the date moves forward a day" : "the date goes back a day")" }.joined(separator: ". "))
     }
 
     @ViewBuilder
@@ -284,6 +301,10 @@ private struct BlockCell: View {
         if block.isOptional { s += ", optional" }
         return s
     }
+}
+
+private struct HLine: Shape {
+    func path(in r: CGRect) -> Path { Path { p in p.move(to: CGPoint(x: r.minX, y: r.midY)); p.addLine(to: CGPoint(x: r.maxX, y: r.midY)) } }
 }
 
 private struct DottedLine: Shape {
