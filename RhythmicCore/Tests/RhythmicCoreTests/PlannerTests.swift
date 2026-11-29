@@ -62,7 +62,7 @@ struct PlannerInvariantTests {
         for s in sleeps {
             #expect(s.span.duration <= p.sleepHours * 3600 + 1)
             let atEdge = s.start == pl.horizon.start || s.end == pl.horizon.end
-            let travel = s.segmentID != nil || s.detail.contains("airport")
+            let travel = s.segmentID != nil || s.detail.contains("airport") || s.ruleIDs.contains("Z4")
             if !atEdge && !travel { #expect(abs(s.span.duration - p.sleepHours * 3600) < 1, "\(s.start) sleep not full length") }
         }
     }
@@ -94,7 +94,8 @@ struct PlannerInvariantTests {
         let (t, p) = Self.scenario(name)
         for n in plan(t, p).blocks where n.kind == .nap {
             #expect(n.isOptional)
-            #expect(n.recommendedMinutes == 20...30)
+            // Naps: 20–30 min. Rests on a flight before a night in bed (Z5): up to about 90 min.
+            #expect(n.recommendedMinutes == (n.ruleIDs.contains("Z5") ? 20...90 : 20...30))
             #expect(n.span.duration <= 3 * 3600)
         }
     }

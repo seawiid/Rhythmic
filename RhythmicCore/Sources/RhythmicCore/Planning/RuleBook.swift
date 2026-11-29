@@ -23,7 +23,7 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.11.1"
+    public static let version = "rules-2026.11.3"
     static let reviewed = "2026-11-16"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
@@ -60,10 +60,10 @@ public enum RuleBook {
              assumptions: "Not an individual prediction. No adjustment is assumed while travelling.",
              reviewed: reviewed),
         Rule(id: "P1", title: "Shift sleep before you travel",
-             plainExplanation: "On the two preparation days, bedtime and wake time move a little toward the destination while keeping your usual amount of sleep.",
+             plainExplanation: "On the two preparation days, bedtime and wake time move a little toward the destination while keeping your usual amount of sleep. The total move is at most 1 hour, so you set off rested rather than short of sleep.",
              basis: .sourceSupported, sources: [cdc, eastman2005],
              evidenceType: "Clinical guidance (1 h/day for 2–3 days) + small lab study",
-             assumptions: "Eastman 2005: 2 h/day gave no significantly larger advance than 1 h/day and worsened some sleep-log measures. Default 30 min/day ('gentle') is a proposed, more conservative choice. The plan assumes the clock follows the sleep shift; that's not guaranteed.",
+             assumptions: "Eastman 2005: 2 h/day gave no significantly larger advance than 1 h/day and worsened some sleep-log measures. Default 30 min/day ('gentle') is a proposed, more conservative choice. Rest first: the total pre-trip move is capped at 1 h (CDC allows up to 1 h/day for 2–3 days), and never before 21:00 or after an alarm before 04:00. Pre-trip shifting is a small share of a large time change; light after arrival does most of the work. The plan assumes the clock follows the sleep shift; that's not guaranteed.",
              reviewed: reviewed),
         Rule(id: "L1", title: "Timing of light",
              plainExplanation: "Light after your body clock's low point moves it earlier; light before it moves it later. So the plan schedules bright light on one side and dimmer light on the other, depending on which way you need to shift.",
@@ -78,19 +78,19 @@ public enum RuleBook {
              assumptions: "30–60 min outdoors is a practical suggestion, not an established equivalent dose. Sunrise/sunset is calculated for the airport location.",
              reviewed: reviewed),
         Rule(id: "L3", title: "Dim light before bed",
-             plainExplanation: "Keep lights low in the hour before planned sleep.",
+             plainExplanation: "Keep lights low in the hour before planned sleep. Light advice stops when this hour starts, so it doesn't make falling asleep harder.",
              basis: .proposedDefault, sources: [cdc],
              evidenceType: "General sleep guidance",
-             assumptions: "Takes precedence over light-seeking in that hour.",
+             assumptions: "Takes precedence over light-seeking in that hour (rules-2026.11.3). Light windows can otherwise fall at any hour the plan needs.",
              reviewed: reviewed),
         Rule(id: "Z1", title: "Protect a realistic sleep opportunity",
-             plainExplanation: "Each night keeps your usual sleep length. After arrival, bedtime moves toward local time step by step instead of jumping straight to a bedtime your body isn't ready for.",
+             plainExplanation: "Each night keeps your usual sleep length and stays on local night. After arrival, bedtime is at most 2 hours from your usual one, never before 21:00, and you never get up before 04:00 unless a flight needs it. Light timing does the rest of the shifting.",
              basis: .proposedDefault, sources: [cdc, sack2010],
              evidenceType: "Guidance principle; the step sizes are our defaults",
-             assumptions: "Destination sleep may sit up to 2 h (earlier shift) or 3 h (later shift) away from the estimated body clock.",
+             assumptions: "Bedtime = usual local bedtime moved toward the body clock by (estimated gap − 2 h earlier shift / 3 h later shift), capped at 2 h, in 15 min steps. The 21:00 / 04:00 guardrails limit a shift but never move your own usual times. CDC advises timing sleep to the destination time zone; the 2 h cap and guardrails are product choices.",
              reviewed: reviewed),
         Rule(id: "Z2", title: "Sleep on flights",
-             plainExplanation: "Because you rarely sleep on daytime flights, the plan doesn't rely on sleeping on a flight during your biological daytime. Main sleep on a flight is only planned during your biological night.",
+             plainExplanation: "Because you rarely sleep on daytime flights, the plan doesn't rely on sleeping on a flight during your biological daytime. Main sleep on a flight is only planned during your biological night, and only when the flight takes the place of a night in bed (see Z5).",
              basis: .heuristic, sources: [],
              evidenceType: "Personal preference applied before planning",
              assumptions: "Usable flight time excludes the first 30 min after departure and the last 45 min before landing.",
@@ -100,6 +100,24 @@ public enum RuleBook {
              basis: .heuristic, sources: [],
              evidenceType: "Practical assumption",
              assumptions: "3 h for check-in and travel. The first hour after landing is left free for arrival.",
+             reviewed: reviewed),
+        Rule(id: "Z4", title: "Sleep when you land at night",
+             plainExplanation: "If you land during the local night, the plan has you go to bed about an hour after landing, and sleeping in up to 2 hours past your usual wake time is fine.",
+             basis: .proposedDefault, sources: [cdc],
+             evidenceType: "Guidance principle (time sleep to the destination; protect sleep); the timings are our defaults",
+             assumptions: "Planned only when at least 3 h of sleep fits before the sleep-in limit. Lasts no longer than your usual sleep.",
+             reviewed: reviewed),
+        Rule(id: "Z5", title: "Rest on the plane, sleep in a bed",
+             plainExplanation: "When a night in a bed follows soon after a flight, the plan doesn't schedule main sleep on that flight. It offers an optional rest instead, so you're ready to sleep at night when you arrive.",
+             basis: .proposedDefault, sources: [cdc],
+             evidenceType: "Product rule favouring sleep on local night",
+             assumptions: "Flight or layover sleep becomes an optional rest (window up to 3 h, about 20–90 min suggested) when a ground night starts within 8 h of it, or when less than 3 h of it fits.",
+             reviewed: reviewed),
+        Rule(id: "Z6", title: "Flying west overnight: sleep later on the plane",
+             plainExplanation: "When you need to move your body clock later, the plan keeps you awake with light on the flight until about your body clock's low point, then has you sleep. Light before that point moves the clock later; light after it would move it earlier, the wrong way.",
+             basis: .proposedDefault, sources: [cdc, sack2010],
+             evidenceType: "Guidance (time in-flight sleep to the destination) + light-timing principle (rule L1)",
+             assumptions: "Sleep starts at the estimated low point (rule C1) instead of fully on destination night, which would mean staying awake through the low point. Lasts your usual length or until 45 min before landing. Eastward flights are unchanged: their sleep already ends near the low point, followed by light.",
              reviewed: reviewed),
         Rule(id: "N1", title: "Optional short naps",
              plainExplanation: "On long days, the plan shows a window where a short nap (about 20 minutes) is OK. The window is when it's fine to nap, not how long to sleep. Getting enough rest matters more than following the plan exactly.",
@@ -155,6 +173,17 @@ public struct RuleParameters: Sendable {
     public var caffeineBeforeNapHours = 1.0
     public var windDownHours = 1.0
     public var shortStayDays = 2.0
+    // Rest first (rules-2026.11.3)
+    public var maxPreTravelShiftHours = 1.0
+    public var groundMaxShiftHours = 2.0
+    public var earliestBedtimeMinutes = 21.0 * 60
+    public var earliestWakeMinutes = 4.0 * 60
+    public var arrivalSleepInHours = 2.0
+    public var arrivalSleepMinHours = 3.0
+    public var flightMainSleepMinHours = 3.0
+    public var flightSleepMinGapHours = 8.0
+    public var restWindowMaxHours = 3.0
+    public var noLightBeforeSleepHours = 1.0
 
     public static let current = RuleParameters()
 }

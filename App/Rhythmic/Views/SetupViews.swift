@@ -56,10 +56,12 @@ struct PreferencesView: View {
             Section {
                 Picker("Before the trip", selection: $p.preTravelShift) {
                     Text("Keep my schedule").tag(PreTravelShift.off)
-                    Text("Shift gently (30 min/day)").tag(PreTravelShift.gentle)
-                    Text("Shift 1 h/day").tag(PreTravelShift.standard)
+                    Text("Shift gently (30 min, then 1 h)").tag(PreTravelShift.gentle)
+                    Text("Shift 1 h both nights").tag(PreTravelShift.standard)
                 }
-            } header: { Text("Pre-travel adjustment") }
+            } header: { Text("Pre-travel adjustment") } footer: {
+                Text("Over the two nights before you fly. The plan never moves your sleep more than 1 hour before a trip, so you set off rested.")
+            }
 
             Section {
                 Picker("Caffeine", selection: $p.caffeine) {

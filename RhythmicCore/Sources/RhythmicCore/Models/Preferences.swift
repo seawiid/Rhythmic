@@ -9,9 +9,9 @@ public enum CaffeineHabit: String, Codable, Sendable, CaseIterable {
 
 public enum PreTravelShift: String, Codable, Sendable, CaseIterable {
     case off
-    /// 30 min/day for the preparation days.
+    /// 30 min/day for the preparation days (1 h by the night before the flight).
     case gentle
-    /// 60 min/day for the preparation days (closest to the CDC suggestion).
+    /// 60 min/day, but the total is capped at 1 h (rest first, rules-2026.11.3), so both nights move 1 h.
     case standard
 
     public var minutesPerDay: Double {

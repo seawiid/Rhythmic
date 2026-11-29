@@ -16,6 +16,17 @@ Pick items up in any order; the top three are the priority.
 - [x] Date line stays inside the travel day. Flying west (Honolulu → Tokyo), a landing with < 12 h of the new date left joins the travel day ("Wed 10 – Thu 11 Jun"). Flying east (Tokyo → Honolulu), the date that repeats stays one long day, so no date shows twice in the picker. A dashed line marks roughly where the flight crosses the date line, and the landing shows the new date under the city.
 - [ ] Check a real date-line trip on the phone (only covered by tests and the demo trip so far).
 
+### 2b. Rest first (rules-2026.11.3)
+- [x] Sleep stays on local night, at most 2 h from usual bedtime. Not in bed before 21:00, not up before 04:00 (except for an early flight).
+- [x] Night landing → sleep about an hour after landing, with a sleep-in up to 2 h.
+- [x] No main sleep on a flight when a night in a bed follows within 8 h; an optional rest instead.
+- [x] Pre-trip shift capped at 1 h total.
+- [x] Light advice stops at the wind-down hour before bed. It can otherwise fall at any hour.
+- [x] Light blocks split at takeoff and landing.
+- [x] Flying west overnight: awake with light until about the body-clock low point, then sleep on the plane (SIN → LHR: sleep 19:00–02:00 London, land 05:45).
+- [ ] Check the test trips on the phone with your real sleep times.
+- [ ] Optional setting: how long before a flight you leave for the airport (now fixed at 3 h).
+
 ### 3. Back-to-back trips
 - [ ] Chained trips (e.g. SIN → ADD → EBB → ADD → WDH → SIN) are planned one at a time, each assuming you start fully adjusted. Carry the estimated body-clock offset from one trip into the next.
 

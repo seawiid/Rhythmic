@@ -101,7 +101,8 @@ private struct Builder {
         return n
     }
 
-    func preShiftHours(nights n: Int) -> Double { min(Double(n) * step, abs(target)) }
+    /// Rest first (P1): the whole pre-trip shift is capped, so departure-day wake is at most ~1 h early.
+    func preShiftHours(nights n: Int) -> Double { min(Double(n) * step, abs(target), params.maxPreTravelShiftHours) }
 
     /// Estimated body-clock offset (hours) relative to departure-zone time. Positive = running earlier.
     func phase(at t: Date) -> Double {
@@ -122,7 +123,16 @@ private struct Builder {
         let base = Zone.instant(year: y, month: m, day: d, minutesSinceMidnight: Double(prefs.bedtime.minutesSinceMidnight), zoneID: H)
         let shifted = base.adding(hours: -sign * preShiftHours(nights: n))
         // Bedtimes after midnight (e.g. 00:30) belong to the next calendar day.
-        return prefs.bedtime.hour < 12 ? shifted.adding(hours: 24) : shifted
+        let next = prefs.bedtime.hour < 12 ? 24.0 : 0
+        return groundGuard(shifted.adding(hours: next), evening: day, zoneID: H, usual: base.adding(hours: next))
+    }
+
+    /// Guardrails for ground sleep moved earlier (Z1): not in bed before 21:00 local and not up
+    /// before 04:00 local. They only limit a shift; they never move your usual bedtime itself.
+    func groundGuard(_ start: Date, evening day: Date, zoneID: String, usual: Date) -> Date {
+        let bedLimit = localInstant(day, zoneID, minutes: params.earliestBedtimeMinutes)
+        let wakeLimit = localInstant(Zone.startOfLocalDay(day, zoneID, addingDays: 1), zoneID, minutes: params.earliestWakeMinutes).adding(hours: -L)
+        return max(start, min(max(bedLimit, wakeLimit), usual))
     }
 
     func localInstant(_ day: Date, _ zoneID: String, minutes: Double) -> Date {
@@ -158,12 +168,20 @@ private struct Builder {
         return out
     }
 
-    /// Destination-leaning night starting on local evening `day` in zone `zoneID` (rule Z1).
+    /// Usual bedtime on local evening `day` at the destination.
+    func usualDestinationBedtime(on day: Date) -> Date {
+        localInstant(day, D, minutes: Double(prefs.bedtime.minutesSinceMidnight)).adding(hours: prefs.bedtime.hour < 12 ? 24 : 0)
+    }
+
+    /// Night on local evening `day` at the destination (rule Z1). Rest first: it stays on local
+    /// night, moved at most 2 h toward the body clock and inside the 21:00 / 04:00 guardrails.
+    /// Light, not sleep timing, does the rest of the shifting.
     func destinationNight(on day: Date) -> TimeSpan {
-        let nominal = localInstant(day, D, minutes: Double(prefs.bedtime.minutesSinceMidnight)).adding(hours: prefs.bedtime.hour < 12 ? 24 : 0)
+        let nominal = usualDestinationBedtime(on: day)
         let allowance = sign > 0 ? params.advanceSleepAllowance : params.delaySleepAllowance
-        let offset = (max(0, residual(at: nominal) - allowance) * 4).rounded() / 4   // 15-min steps; avoid false precision
-        let start = nominal.adding(hours: sign * offset)   // advance → later; delay → earlier
+        let wanted = min(params.groundMaxShiftHours, max(0, residual(at: nominal) - allowance))
+        let offset = (wanted * 4).rounded() / 4   // 15-min steps; avoid false precision
+        let start = groundGuard(nominal.adding(hours: sign * offset), evening: day, zoneID: D, usual: nominal)   // advance → later; delay → earlier
         return TimeSpan(start, start.adding(hours: L))
     }
 
@@ -174,7 +192,15 @@ private struct Builder {
         let lastDay = Zone.startOfLocalDay(horizon.end, D, addingDays: 1)
         while day <= lastDay {
             let night = destinationNight(on: day)
-            if night.start >= earliest {
+            if night.start < earliest && earliest < night.end {
+                // Landed during this night (Z4): go to bed soon after landing; a sleep-in is fine.
+                let usualWake = usualDestinationBedtime(on: day).adding(hours: L)
+                let end = min(earliest.adding(hours: L), max(night.end, usualWake).adding(hours: params.arrivalSleepInHours))
+                if end.timeIntervalSince(earliest) >= params.arrivalSleepMinHours * 3600 {
+                    out.append(SleepPiece(span: TimeSpan(earliest, end), segmentID: nil,
+                                          note: "Get to bed soon after you land. Sleeping in a little is fine.", rules: ["Z4", "Z1"]))
+                }
+            } else if night.start >= earliest {
                 let shifted = abs(night.start.timeIntervalSince(localInstant(day, D, minutes: Double(prefs.bedtime.minutesSinceMidnight)).adding(hours: prefs.bedtime.hour < 12 ? 24 : 0))) > 60
                 out.append(SleepPiece(span: night, segmentID: nil,
                                       note: shifted ? "Bedtime moves toward local time step by step." : "Your usual sleep, on local time.",
@@ -226,16 +252,24 @@ private struct Builder {
             rules = ["Z1"]
         }
         var pieces: [SleepPiece] = []
+        let tmins = bodyClockLowPoints()
         for (zone, segID) in zones {
             var candidates: [TimeSpan] = []
             for a in allowed { if let x = zone.intersection(a) { candidates.append(x) } }
             // Merge overlapping candidates within this zone.
-            for c in mergeSpans(candidates) where c.duration >= 45 * 60 {
+            for var c in mergeSpans(candidates) where c.duration >= 45 * 60 {
+                // Moving later (westward), Z6: stay awake with light until about the body-clock low
+                // point, then sleep. Light before it moves the clock later; light after it would move
+                // it earlier, the wrong way. CDC: time in-flight sleep to the destination.
+                if sign < 0, let t = tmins.first(where: { $0 > c.start && $0 < c.end }) {
+                    c = TimeSpan(t, min(zone.end, t.adding(hours: L)))
+                    guard c.duration >= 45 * 60 else { continue }
+                }
                 let capped = TimeSpan(c.start, min(c.end, c.start.adding(hours: L)))
                 let note = segID != nil
                     ? (capped.duration < (L - 0.5) * 3600 ? "Sleep on this flight. It's shorter than usual, so rest when you can after you land." : "Sleep on this flight.")
                     : "Sleep during your layover if you can get a bed or quiet space."
-                pieces.append(SleepPiece(span: capped, segmentID: segID, note: note, rules: rules + ["Z3"]))
+                pieces.append(SleepPiece(span: capped, segmentID: segID, note: note, rules: rules + (sign < 0 ? ["Z6", "Z3"] : ["Z3"])))
             }
         }
         return pieces
@@ -257,8 +291,23 @@ private struct Builder {
         var blocks: [PlanBlock] = []
         var b = self
 
-        // Sleep
-        var sleeps = preTravelSleeps() + travelSleeps() + destinationSleeps()
+        // Sleep. Rest first (Z5): flight or layover sleep counts as main sleep only when it's long
+        // enough and no ground night follows soon after. Otherwise it becomes an optional rest,
+        // so the real night is spent in a bed.
+        let ground = preTravelSleeps() + destinationSleeps()
+        var travelMain: [SleepPiece] = []
+        var rests: [SleepPiece] = []
+        for t in travelSleeps() {
+            let nextGround = ground.map(\.span.start).filter { $0 >= t.span.end }.min()
+            let nightFollows = nextGround.map { $0.timeIntervalSince(t.span.end) < params.flightSleepMinGapHours * 3600 } ?? false
+            if nightFollows || t.span.duration < params.flightMainSleepMinHours * 3600 {
+                rests.append(SleepPiece(span: TimeSpan(t.span.start, min(t.span.end, t.span.start.adding(hours: params.restWindowMaxHours))),
+                                        segmentID: t.segmentID, note: "", rules: ["Z5"]))
+            } else {
+                travelMain.append(t)
+            }
+        }
+        var sleeps = ground + travelMain
         sleeps.sort { $0.span.start < $1.span.start }
         // Defensive: drop any piece overlapping an earlier one (keeps invariants simple).
         var nonOverlapping: [SleepPiece] = []
@@ -268,23 +317,34 @@ private struct Builder {
 
         // Light windows (rules C1, L1, L2, L3)
         let circadian = lightWindows()
+        let restSpans = rests.map(\.span)
         let windDowns = sleeps.filter { $0.segmentID == nil }.map { TimeSpan($0.span.start.adding(hours: -params.windDownHours), $0.span.start) }
-        // Priority: sleep > circadian reduce > prioritise > wind-down > helpful.
+        // Rest first (L4): no light-seeking in the hours just before a planned sleep, so it doesn't
+        // make falling asleep harder. Light may otherwise fall at any hour the plan needs.
+        let beforeSleep = sleepSpans.map { TimeSpan($0.start.adding(hours: -params.noLightBeforeSleepHours), $0.start) }
+        // Priority: sleep > rest > circadian reduce > prioritise > wind-down > helpful.
         let reduceSpans = mergeSpans(circadian.filter { $0.kind == .reduceLight }.flatMap { $0.span.subtracting(sleepSpans) })
-        let prioritizeSpans = mergeSpans(circadian.filter { $0.kind == .prioritizeLight }.flatMap { $0.span.subtracting(sleepSpans + reduceSpans) })
+        let prioritizeSpans = mergeSpans(circadian.filter { $0.kind == .prioritizeLight }.flatMap { $0.span.subtracting(sleepSpans + restSpans + reduceSpans + beforeSleep) })
         let windDownSpans = mergeSpans(windDowns.flatMap { $0.subtracting(sleepSpans + reduceSpans + prioritizeSpans) })
-        let helpfulSpans = mergeSpans(circadian.filter { $0.kind == .lightHelpful }.flatMap { $0.span.subtracting(sleepSpans + reduceSpans + prioritizeSpans + windDownSpans) })
+        let helpfulSpans = mergeSpans(circadian.filter { $0.kind == .lightHelpful }.flatMap { $0.span.subtracting(sleepSpans + restSpans + reduceSpans + prioritizeSpans + windDownSpans + beforeSleep) })
 
-        // Naps (rule N1) — avoid prioritise-light windows and airport logistics.
-        let naps = napWindows(sleeps: sleepSpans, avoid: prioritizeSpans)
+        // Naps (rule N1) — avoid prioritise-light windows, rests and airport logistics.
+        let naps = napWindows(sleeps: sleepSpans, avoid: prioritizeSpans + restSpans.map { TimeSpan($0.start.adding(hours: -2), $0.end.adding(hours: 2)) })
 
         for s in sleeps {
             blocks.append(block(.sleep, s.span, title: "Sleep", detail: s.note, rules: s.rules, segmentID: s.segmentID))
         }
+        for r in rests {
+            blocks.append(block(.nap, r.span, title: "Optional rest",
+                                detail: r.segmentID != nil
+                                    ? "Rest or doze if you can, up to about 90 min. Your main sleep comes after you land, in a bed."
+                                    : "Rest if you can find a quiet space, up to about 90 min. Your main sleep comes later, in a bed.",
+                                minutes: 20...90, optional: true, rules: r.rules, segmentID: r.segmentID))
+        }
         for n in naps {
             blocks.append(block(.nap, n, title: "Optional nap", detail: "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length.", minutes: 20...30, optional: true, rules: ["N1"], segmentID: trip.segment(airborneAt: n.start)?.id))
         }
-        for r in reduceSpans {
+        for r in reduceSpans.flatMap(splitAtFlights) {
             let seg = trip.segment(airborneAt: r.start)
             blocks.append(block(.reduceLight, r, title: "Keep light low",
                                 detail: seg != nil ? "Window shade down, use an eye mask, keep screens dim." : "Dim the lights. Outdoors, sunglasses help, but not while driving.",
@@ -293,11 +353,11 @@ private struct Builder {
         for w in windDownSpans {
             blocks.append(block(.reduceLight, w, title: "Wind down", detail: "Dim the lights and slow down before bed.", rules: ["L3"]))
         }
-        for p in prioritizeSpans { blocks += b.lightBlocks(.prioritizeLight, p) }
-        for h in helpfulSpans { blocks += b.lightBlocks(.lightHelpful, h) }
+        for p in prioritizeSpans.flatMap(splitAtFlights) { blocks += b.lightBlocks(.prioritizeLight, p) }
+        for h in helpfulSpans.flatMap(splitAtFlights) { blocks += b.lightBlocks(.lightHelpful, h) }
 
         // Caffeine (rules K1, K2, K3)
-        if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps) }
+        if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps + restSpans) }
 
         // Flights (context)
         for s in trip.segments {
@@ -337,16 +397,25 @@ private struct Builder {
 
     struct RawLight { var kind: BlockKind; var span: TimeSpan }
 
-    func lightWindows() -> [RawLight] {
-        guard sign != 0 else { return [] }
-        var out: [RawLight] = []
+    /// Estimated body-clock low points (rule C1), one per day, moving with the estimated clock.
+    func bodyClockLowPoints() -> [Date] {
+        var out: [Date] = []
         var day = Zone.startOfLocalDay(horizon.start, H, addingDays: -1)
         let last = horizon.end.adding(hours: 24)
         while day < last {
             let nominal = localInstant(day, H, minutes: Double(prefs.wakeTime.minutesSinceMidnight) - params.tminHoursBeforeWake * 60)
             var t = nominal
             for _ in 0..<3 { t = nominal.adding(hours: -phase(at: t)) }   // fixed-point: Tmin moves with the clock
-            t = Self.round15(t)
+            out.append(Self.round15(t))
+            day = Zone.startOfLocalDay(day, H, addingDays: 1)
+        }
+        return out
+    }
+
+    func lightWindows() -> [RawLight] {
+        guard sign != 0 else { return [] }
+        var out: [RawLight] = []
+        for t in bodyClockLowPoints() {
             if sign > 0 {
                 out.append(RawLight(kind: .reduceLight, span: TimeSpan(t.adding(hours: -4), t)))
                 out.append(RawLight(kind: .prioritizeLight, span: TimeSpan(t, t.adding(hours: 5))))
@@ -356,8 +425,17 @@ private struct Builder {
                 out.append(RawLight(kind: .prioritizeLight, span: TimeSpan(t.adding(hours: -5), t)))
                 out.append(RawLight(kind: .reduceLight, span: TimeSpan(t, t.adding(hours: 4))))
             }
-            day = Zone.startOfLocalDay(day, H, addingDays: 1)
         }
+        return out
+    }
+
+    /// Cuts a span at every takeoff and landing, so in-flight and ground advice stay separate blocks.
+    func splitAtFlights(_ s: TimeSpan) -> [TimeSpan] {
+        let cuts = trip.segments.flatMap { [$0.departure, $0.arrival] }.filter { s.start < $0 && $0 < s.end }.sorted()
+        var out: [TimeSpan] = []
+        var a = s.start
+        for c in cuts { out.append(TimeSpan(a, c)); a = c }
+        out.append(TimeSpan(a, s.end))
         return out
     }
 
