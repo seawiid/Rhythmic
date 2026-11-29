@@ -26,6 +26,8 @@ Pick items up in any order; the top three are the priority.
 - [x] Flying west overnight: awake with light until about the body-clock low point, then sleep on the plane (SIN → LHR: sleep 19:00–02:00 London, land 05:45).
 - [ ] Check the test trips on the phone with your real sleep times.
 - [ ] Optional setting: how long before a flight you leave for the airport (now fixed at 3 h).
+- [ ] Optional: swap the made-up "XX" test flights for real flights on the same routes, to compare advice with other apps.
+- [ ] When phone testing is done: remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`).
 
 ### 3. Back-to-back trips
 - [ ] Chained trips (e.g. SIN → ADD → EBB → ADD → WDH → SIN) are planned one at a time, each assuming you start fully adjusted. Carry the estimated body-clock offset from one trip into the next.
