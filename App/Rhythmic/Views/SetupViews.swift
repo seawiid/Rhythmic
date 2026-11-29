@@ -110,6 +110,19 @@ struct PreferencesView: View {
                     .labelsHidden()
                 }
 
+                #if DEBUG
+                // TEMPORARY: remove with Services/TestTrips.swift when testing is finished.
+                Section {
+                    if model.hasTestTrips {
+                        Button("Remove test trips", role: .destructive) { model.removeTestTrips() }
+                    } else {
+                        Button("Add test trips") { model.addTestTrips() }
+                    }
+                } header: { Text("Testing") } footer: {
+                    Text("Made-up flights (XX) to check the timeline: London, Los Angeles and home via Tokyo in December; Honolulu via Tokyo in February. Debug builds only.")
+                }
+                #endif
+
                 Section {
                     NavigationLink("How this plan works") { AboutPlan(plan: model.plan) }
                     NavigationLink("About Rhythmic") { AboutRhythmic() }

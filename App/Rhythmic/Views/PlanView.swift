@@ -164,11 +164,11 @@ struct PlanView: View {
                     // Start the next day from its top, not where the previous one ended.
                     DispatchQueue.main.async { withAnimation { proxy.scrollTo("day-selector", anchor: .top) } }
                 } label: {
-                    Label(TimeFmt.day(next.span.start, next.zoneIDAtStart), systemImage: "chevron.right")
+                    Label(TimeFmt.dayLabel(next), systemImage: "chevron.right")
                         .labelStyle(TrailingIconLabel())
                         .font(.footnote).foregroundStyle(Palette.secondary)
                 }
-                .accessibilityLabel("Next day, \(TimeFmt.day(next.span.start, next.zoneIDAtStart))")
+                .accessibilityLabel("Next day, \(TimeFmt.dayLabel(next))")
             }
         } else {
             VStack(alignment: .leading, spacing: 6) {
@@ -201,7 +201,7 @@ struct DaySelector: View {
                             VStack(spacing: 1) {
                                 Text(TimeFmt.weekday(d.span.start, d.zoneIDAtStart).uppercased())
                                     .font(.system(size: 10, weight: .medium)).kerning(0.4)
-                                Text("\(d.day)").font(.body.weight(.medium).monospacedDigit())
+                                Text(TimeFmt.dayNumber(d)).font(.body.weight(.medium).monospacedDigit())
                             }
                             .foregroundStyle(on ? Palette.background : Palette.secondary)
                             .frame(minWidth: 44, minHeight: 48)
@@ -210,7 +210,7 @@ struct DaySelector: View {
                         }
                         .buttonStyle(.plain)
                         .id(d.index)
-                        .accessibilityLabel(TimeFmt.day(d.span.start, d.zoneIDAtStart))
+                        .accessibilityLabel(TimeFmt.dayLabel(d))
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
                 }

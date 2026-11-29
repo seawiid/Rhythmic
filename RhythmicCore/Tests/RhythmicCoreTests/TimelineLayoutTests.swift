@@ -173,4 +173,80 @@ struct TimelineLayoutTests {
         #expect(takeoff.city == "Addis Ababa")
         #expect(!labels.contains { $0.kind == .dayStart })
     }
+
+    // MARK: Date line and sleep after midnight
+
+    @Test("East across the date line: the landing date stays inside one travel day")
+    func dateLineEast() {
+        let (t, p) = Scenarios.dateLine
+        let pl = plan(t, p)
+        let days = TimelineLayout.days(for: pl)
+        #expect(days.map(\.day) == [8, 9, 10, 12, 13])
+        let travel = days[2]
+        #expect(travel.spansDates && travel.endDay == 11)
+        #expect(travel.zoneIDAtStart == "Pacific/Honolulu" && travel.zoneIDAtEnd == "Asia/Tokyo")
+        #expect(travel.span.duration == 29 * 3600)   // Honolulu midnight → Tokyo midnight
+        #expect(!days.contains { $0.repeatsDate })
+        // The landing label shows the new date.
+        let landing = TimelineLayout.labels(pl, day: travel, pointsPerHour: 40, metrics: metrics).first { $0.kind == .event(.landing) }!
+        #expect(landing.newDate && landing.city == "Tokyo Narita")
+        // The travel day ends with that night's sleep.
+        #expect(TimelineLayout.mainLane(pl, in: travel.span).last?.block.kind == .sleep)
+    }
+
+    @Test("West across the date line: no in-flight scrap of a day, then the same date again")
+    func dateLineWest() {
+        var p = Preferences.demo; p.homeZoneID = "Asia/Tokyo"
+        let t = Trip(id: "nrt-hnl", segments: [seg("nrt-hnl", "NRT", "HNL", dep: .init(2026, 6, 11, 21, 0), arr: .init(2026, 6, 11, 9, 0))])
+        let pl = plan(t, p)
+        let days = TimelineLayout.days(for: pl)
+        let i = days.firstIndex { $0.day == 11 }!
+        let flightDay = days[i], again = days[i + 1]
+        #expect(flightDay.span.end == t.segments[0].arrival)
+        #expect(flightDay.span.duration == 28 * 3600)
+        #expect(!flightDay.spansDates, "12 Jun only passes in the air, so it isn't named")
+        #expect(again.day == 11 && again.repeatsDate && again.zoneIDAtStart == "Pacific/Honolulu")
+        #expect(days.filter(\.repeatsDate).count == 1)
+        #expect(days.allSatisfy { $0.span.duration >= 12 * 3600 || $0.index == 0 || $0.index == days.count - 1 })
+        // Tokyo midnight in the air keeps its label and shows the new date.
+        let labels = TimelineLayout.labels(pl, day: flightDay, pointsPerHour: 40, metrics: metrics)
+        #expect(labels.contains { $0.newDate && $0.kind == .hour })
+    }
+
+    @Test("Days away from the date line are unchanged: normal landings still start a new day")
+    func normalLandingsUnchanged() {
+        let (t, p) = Scenarios.large   // JFK → SIN, lands 05:30
+        let days = TimelineLayout.days(for: plan(t, p))
+        #expect(days.map(\.day) == [29, 30, 1, 2, 3, 4, 5])
+        #expect(days.allSatisfy { !$0.spansDates && !$0.repeatsDate })
+    }
+
+    @Test("Sleep after midnight is shown on the midnight line, with its flight")
+    func sleepAfterMidnight() {
+        let pl = plan(trip)
+        let days = TimelineLayout.days(for: pl)
+        func note(_ d: Int) -> SleepAfterMidnight? { TimelineLayout.sleepAfterMidnight(pl, day: days.first { $0.day == d }!) }
+        // 23 Nov: night is on the 00:10 ADD → SIN flight.
+        let n23 = note(23)!
+        #expect(local(n23.start, n23.zoneID) == "2026-11-24 00:40" && n23.segment?.destination == "SIN")
+        // 24 Nov, Singapore: bedtime after midnight, on the ground.
+        let n24 = note(24)!
+        #expect(local(n24.start, n24.zoneID) == "2026-11-25 00:45" && n24.segment == nil && n24.zoneID == "Asia/Singapore")
+        // Ordinary days (sleep runs across midnight) and the last day: nothing.
+        #expect(note(21) == nil && note(22) == nil && note(25) == nil && note(26) == nil)
+    }
+
+    @Test("Every day that ends at midnight ends with that night's sleep or a sleep-after-midnight note", arguments: Scenarios.all.map(\.0))
+    func everyNightAccounted(_ name: String) {
+        let s = Scenarios.all.first { $0.0 == name }!
+        let pl = plan(s.1, s.2)
+        let sleeps = pl.blocks.filter { $0.kind == .sleep }
+        for d in TimelineLayout.days(for: pl) where d.span.end < pl.horizon.end {
+            guard !pl.trip.segments.contains(where: { $0.arrival == d.span.end }) else { continue }
+            // Sleep running across midnight, or one that ended late in the day (a big shift can put
+            // the main sleep in the local afternoon and evening).
+            let running = sleeps.contains { $0.start < d.span.end && $0.end > d.span.end.addingTimeInterval(-6 * 3600) }
+            #expect(running || TimelineLayout.sleepAfterMidnight(pl, day: d) != nil, "\(name) day \(d.day) ends without sleep; next \(sleeps.first { $0.start >= d.span.end }.map { local($0.start, pl.trip.clockZoneID(at: $0.start)) } ?? "none")")
+        }
+    }
 }

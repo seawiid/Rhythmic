@@ -12,8 +12,9 @@ Pick items up in any order; the top three are the priority.
 - [ ] App-layer tests for trip selection and reminder scheduling (only `RhythmicCore` has tests today).
 
 ### 2. Every day ends with sleep
-- [ ] Some timeline days don't end with a sleep block. Each day should end with that night's sleep.
-- Start in `Planner` (sleep generation per night) and `TimelineLayout` (how days are cut at local midnight). Likely cases: the last day of the horizon (plan ends at midnight, before that night's sleep), travel days where the overnight flight replaces sleep, and days where the clock zone changes mid-day.
+- [x] Days stay midnight to midnight. When that night's sleep starts after midnight, the midnight line shows "Sleep at 00:45" (and "· on ET 638" when it's on a flight).
+- [x] Date line stays inside the travel day: a landing with < 12 h of the new date left joins the travel day ("Wed 10 – Thu 11 Jun"); flying west, a < 12 h in-flight scrap joins the day before, then "Thu 11 Jun (again)". The landing shows the new date under the city.
+- [ ] Check a real date-line trip on the phone (only covered by tests and the demo trip so far).
 
 ### 3. Back-to-back trips
 - [ ] Chained trips (e.g. SIN → ADD → EBB → ADD → WDH → SIN) are planned one at a time, each assuming you start fully adjusted. Carry the estimated body-clock offset from one trip into the next.

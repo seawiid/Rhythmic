@@ -38,14 +38,43 @@ struct DayTimeline: View {
     var body: some View {
         let labels = TimelineLayout.labels(plan, day: day, pointsPerHour: pointsPerHour, metrics: metrics)
         let overflow = max(0, (labels.map(\.bottom).max() ?? 0) - height)
-        HStack(alignment: .top, spacing: 0) {
-            timeColumn(labels).frame(width: timeWidth, height: height, alignment: .topTrailing)
-            gutter.frame(width: gutterWidth, height: height)
-            Color.clear.frame(width: laneGap, height: height)
-            lanes.frame(height: height)
+        let sleepNote = TimelineLayout.sleepAfterMidnight(plan, day: day)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+                timeColumn(labels).frame(width: timeWidth, height: height, alignment: .topTrailing)
+                gutter.frame(width: gutterWidth, height: height)
+                Color.clear.frame(width: laneGap, height: height)
+                lanes.frame(height: height)
+            }
+            if let sleepNote {
+                // Sits on the midnight line that ends the day: tonight's sleep starts after it.
+                sleepAfterMidnight(sleepNote)
+                    .padding(.leading, timeWidth + gutterWidth + laneGap)
+                    .padding(.bottom, max(0, overflow - 24))
+            }
         }
         .padding(.top, timeHeight / 2 + 2)
-        .padding(.bottom, overflow + timeHeight / 2 + 4)
+        .padding(.bottom, sleepNote == nil ? overflow + timeHeight / 2 + 4 : 4)
+    }
+
+    private func sleepAfterMidnight(_ note: SleepAfterMidnight) -> some View {
+        let block = plan.blocks.first { $0.kind == .sleep && $0.start == note.start }
+        let flight = note.segment.map { " · on \($0.displayFlight)" } ?? ""
+        return Button { if let block { onSelectBlock(block) } } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                Rectangle().fill(Palette.line).frame(height: 1)
+                HStack(spacing: 5) {
+                    Image(systemName: BlockKind.sleep.icon).font(.caption2.weight(.semibold)).foregroundStyle(BlockKind.sleep.color)
+                    Text("Sleep at \(TimeFmt.time(note.start, note.zoneID))\(flight)")
+                        .font(.footnote.weight(.medium)).foregroundStyle(Palette.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Tonight's sleep starts after midnight, at \(TimeFmt.time(note.start, note.zoneID))\(note.segment.map { ", on flight \($0.displayFlight)" } ?? "")")
+        .accessibilityHint("Shows timing and details")
     }
 
     // MARK: Time column
@@ -64,6 +93,13 @@ struct DayTimeline: View {
                             .font(.system(size: 10, weight: .medium)).foregroundStyle(Palette.accent)
                             .multilineTextAlignment(.trailing).lineLimit(2).minimumScaleFactor(0.75)
                             .frame(height: metrics.cityHeight(city), alignment: .top)
+                    }
+                    if l.newDate {
+                        // The local date changes here (date line): name the new date.
+                        Text(TimeFmt.weekdayDay(l.date, l.zoneID))
+                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.accent)
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                            .frame(height: metrics.cityHeight(""), alignment: .top)
                     }
                 }
                 .frame(width: timeWidth - 4, alignment: .trailing)
@@ -107,7 +143,10 @@ struct DayTimeline: View {
 
     private func eventLabel(_ e: FlightEvent) -> String {
         let place = Airports.lookup(e.airport)?.city ?? e.airport
+        let newDate = e.kind == .landing
+            && TimeFmt.day(e.date.addingTimeInterval(-1), plan.trip.clockZoneID(at: e.date.addingTimeInterval(-1))) != TimeFmt.day(e.date, e.zoneID)
         return "\(e.kind == .takeoff ? "Takeoff from" : "Landing in") \(place), \(TimeFmt.time(e.date, e.zoneID)) local time"
+            + (newDate ? ", local date now \(TimeFmt.day(e.date, e.zoneID))" : "")
     }
 
     // MARK: Lanes
