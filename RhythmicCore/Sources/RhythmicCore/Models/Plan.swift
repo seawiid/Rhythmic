@@ -62,6 +62,16 @@ public struct PlanStrategy: Codable, Hashable, Sendable {
     public var shiftHours: Double
     /// Estimated remaining misalignment at plan end (population-average model; not a measurement).
     public var estimatedResidualAtEndHours: Double
+
+    /// What to do once the plan ends. Specific to the direction: after the plan the body clock
+    /// still lags (or leads) a little, so light helps on one side of its low point and hurts on the other (rule L1).
+    public var afterPlanAdvice: String {
+        switch direction {
+        case .advance: "Keep regular local sleep times, get daylight in the morning, and keep evenings dim."
+        case .delay: "Keep regular local sleep times, get daylight in the late afternoon and evening, and keep early mornings dim."
+        case .none: "Keep regular local sleep times."
+        }
+    }
 }
 
 /// A transition worth a notification (computed separately from the timeline).

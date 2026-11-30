@@ -1,11 +1,10 @@
 import Foundation
 import RhythmicCore
 
-// Developer tool: prints a plan in local + home time. `swift run rhythmic-cli [east|west] [--flights-ok]`
+// Developer tool: prints a plan in local + home time. `swift run rhythmic-cli [east|west]`
 let args = CommandLine.arguments
 let west = args.contains("west")
-var prefs = west ? Fixtures.singaporeHomePrefs : Preferences.demo
-if args.contains("--flights-ok") { prefs.rarelySleepsOnDaytimeFlights = false }
+let prefs = west ? Fixtures.singaporeHomePrefs : Preferences.demo
 let trip = west ? Fixtures.singaporeUganda : Fixtures.namibiaSingapore
 
 func fmt(_ d: Date, _ z: String) -> String {

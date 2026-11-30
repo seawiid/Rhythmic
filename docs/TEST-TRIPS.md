@@ -47,7 +47,11 @@ Use the same usual sleep times in every app (Rhythmic: You → Sleep). For each 
 
 | Trip | Rhythmic | Other apps | Notes |
 |---|---|---|---|
-| A1 SIN→LHR | Pre-shift 1 h; plane sleep 03:00–10:00 SGT; bed 21:00 London nights 1–2; ends with ~2.9 h lag | Kept in local notes, not in the repo |  |
+| A1 SIN→LHR | Pre-shift 1 h; Keep light low 05:00–08:00, 05:30–08:30, 06:00–09:00 SGT on prep days; plane sleep 02:00–08:00 SGT, then Keep light low 08:00–09:00, with an optional rest 03:40–05:10 London before landing; bed 21:00 London nights 1–2; ends with ~2.9 h lag | Kept in local notes, not in the repo |  |
 | A2 LHR→LAX | Own plan from usual sleep, +1 h pre-shift; bed 21:00–21:30 in LA; ends ~3.3 h lag | Kept in local notes, not in the repo | A1 and A2 overlap with different advice in Rhythmic |
-| A3–4 LAX→SIN | Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights (daytime-flight setting on) |
-| B SIN→HNL | Pre-shift 1 h earlier; bed 00:00 on arrival night, then 23:30, 22:30; ends ~2.4 h lag | Kept in local notes, not in the repo | Another app adds layover advice; Rhythmic none |
+| A3–4 LAX→SIN | Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights |
+| B SIN→HNL | Pre-shift 1 h earlier; Keep light low 19:30–21:30 and 19:00–21:00 SGT before departure, and 20:00 JST to takeoff on the Tokyo layover, continuing on JL 786; bed 00:00 on arrival night, then 23:30, 22:30; ends ~2.4 h lag | Kept in local notes, not in the repo | Another app adds layover advice; Rhythmic none |
+
+rules-2026.12.1: Keep light low 6 h; rest before landing on A1. Checked in the engine tests and in the iPhone 17 Pro Max simulator (A1 prep days, A1 rest and its "Why?" sheet, B Mon 8 evening, You screen without the flight-sleep toggle).
+
+rules-2026.12.2: westward plane sleep starts 1 h before the estimated low point and ends by 2 h after the estimated body-clock wake, both from the traveller's own usual sleep. A1 plane sleep 02:00–08:00 SGT (was 03:00–10:00), with a wind-down 01:00–02:00 on the flight (L3 now applies before flight sleep too). Checked in the engine tests for six different usual sleep times and in the iPhone 17 Pro Max simulator (A1 Sun 6, the sleep and wind-down sheets).

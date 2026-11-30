@@ -25,29 +25,34 @@ Start a new chat with: *"Read `docs/NEXT-UPDATE.md` and do Phase N."* The phase 
 
 ---
 
-## Phase 0 — Close out "Rest first" → v0.3.0 · Sonnet
+## Phase 0 — Close out "Rest first" → v0.3.0 · Sonnet · ✅ done 2026-11-30
 
 PR #9 (`feature/rest-first`, tag `v0.3.0-beta.1`) is open. A local-only branch (never push it) holds one more commit on top of it, plus uncommitted doc changes: test-trip results and this plan.
 
-- [ ] Commit the doc changes into that local commit, rewording its message so it doesn't name another app. Check that no tracked file names another app, then fast-forward `feature/rest-first` to it and push.
-- [ ] Ask the user to merge PR #9, using **Squash and merge** so `main` gets one clean commit. Tag `main` `v0.3.0`.
+- [x] Commit the doc changes into that local commit, rewording its message so it doesn't name another app. Check that no tracked file names another app, then fast-forward `feature/rest-first` to it and push.
+- [x] Ask the user to merge PR #9, using **Squash and merge** so `main` gets one clean commit. Tag `main` `v0.3.0`.
 
 ## Phase 1 — Rules tune-up → v0.3.1 · Opus spec, Sonnet code
 
-Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) covers all of these items.
+Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) covers all of these items. A follow-up in the same PR, `rules-2026.12.2`, changes westward flight sleep (Z6) after an A1 review: it starts 1 h before the low point and ends by 2 h after the body-clock wake.
 
-1. [ ] **Light wording that's always right.** Titles and details should say "light", not "morning" or "evening"; the timing shows which it is.
+**Spec ready (2026-11-30):** `docs/specs/PHASE-1-RULES-TUNE-UP.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec, not from the items below. Decisions:
+- the end-of-plan advice is specific to the direction (morning light east, evening light west);
+- "Keep light low" is 6 h (Waterhouse 2007 table; Khalsa 2003 and St Hilaire 2012 show no long dead zone);
+- the rest before landing needs a gap of ≥ 3 h, not 2 h, and is its own rule, Z7.
+
+1. [x] **Light wording that's always right.** Titles and details should say "light", not "morning" or "evening"; the timing shows which it is.
    - The end-of-plan warning in `Planner.build()` currently says "get morning daylight". That's wrong after westward trips. Make it direction-free.
    - In `Planner.lightBlocks`, the night-time text "The sun isn't up yet…" also shows in the evening. Change it to something like "It's dark outside, so use bright indoor light; a phone screen isn't enough."
-2. [ ] **Wider "Keep light low" window (rule L1).** Today it's the 4 h on the wrong side of the body-clock low point, so it nearly always falls inside sleep. In practice users see only about 1 h after waking, or the wind-down hour. The comparison app avoids light for about 4 h after waking before a westward trip, about 2 h before bed before an eastward trip, and in the evening part of a layover.
+2. [x] **Wider "Keep light low" window (rule L1).** Today it's the 4 h on the wrong side of the body-clock low point, so it nearly always falls inside sleep. In practice users see only about 1 h after waking, or the wind-down hour. The comparison app avoids light for about 4 h after waking before a westward trip, about 2 h before bed before an eastward trip, and in the evening part of a layover.
    - **Opus:** check the human light phase-response research first (e.g. Khalsa et al. 2003; Minors et al. 1991). Decide how wide the wrong-direction zone is, set the width from that, and record the source in `EVIDENCE.md`.
    - **Sonnet:** change the width, update the L1 text, and recheck the test trips. Expect "Keep light low" at about 05:30–08:30 on A1's prep days, about 19:30–21:30 before trip B, and part of the Tokyo layover on trip B.
-3. [ ] **Optional rest before landing.** When main sleep on a flight ends more than about 2 h before the descent starts (landing − 45 min), add an optional rest (20–90 min) in the last ~1.5 h before the descent. On A1, sleep ends ~02:00 London and the flight lands 05:55, so this should give a rest at about 03:30–05:10 London. It supports rest when the user has slept early on the plane and isn't yet on destination time. Add a rule (or extend Z5), plus tests.
-4. [ ] **Remove the "I rarely sleep on afternoon or daytime flights" setting.** Sleeping on local night in a bed is how the app works, not a preference.
+3. [x] **Optional rest before landing.** When main sleep on a flight ends more than about 2 h before the descent starts (landing − 45 min), add an optional rest (20–90 min) in the last ~1.5 h before the descent. On A1, sleep ends ~02:00 London and the flight lands 05:55, so this should give a rest at about 03:30–05:10 London. It supports rest when the user has slept early on the plane and isn't yet on destination time. Add a rule (or extend Z5), plus tests.
+4. [x] **Remove the "I rarely sleep on afternoon or daytime flights" setting.** Sleeping on local night in a bed is how the app works, not a preference.
    - Remove `Preferences.rarelySleepsOnDaytimeFlights` and its toggle in `SetupViews.swift`, and the `!prefs.rarelySleepsOnDaytimeFlights` branch in `travelSleeps()`. Keep the "on" behaviour.
    - Saved preferences that still contain the key must still decode.
    - Rewrite rule Z2's text so it no longer says "because you rarely sleep…".
-5. [ ] Recheck the four test trips in the simulator. Note the changes in `docs/TEST-TRIPS.md`.
+5. [x] Recheck the four test trips in the simulator (A1 and B checked in the simulator; A2 and A3–4 are unchanged by these rules and covered by the engine tests). Note the changes in `docs/TEST-TRIPS.md`.
 
 ## Phase 2 — UI clean-up → v0.3.2 · Sonnet
 
@@ -88,6 +93,31 @@ Branch `feature/live-trip`. This comes after Phase 3, because "which trip is liv
 - [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
 - [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
 
+## Phase 5 — Optional melatonin → v0.6.0 · Opus evidence + spec, Sonnet build
+
+Branch `feature/melatonin`. This comes after Phase 3, because melatonin timing has to follow chained trips.
+
+It's opt-in and off by default: "I use melatonin". It adds timing advice only. The body-clock model keeps its fixed rates, because the app can't know whether a dose was taken.
+
+**Opus**, from the sources themselves, before any spec:
+- [ ] Phase-shifting use: low dose (about 0.5 mg) and its timing, from the melatonin PRC. Revell & Eastman 2005 Fig. 1 and 3 report about 50 min/day with morning light, against about 30–35 min/day with light alone. Check the underlying studies (Burgess 2003; Revell 2005; Lewy 1998).
+- [ ] Decide whether delays get any melatonin advice. A morning dose sedates, so it may be impractical.
+- [ ] Sleep-promoting use at local bedtime (Cochrane review; CDC Yellow Book).
+- [ ] Safety:
+  - interactions (e.g. anticoagulants, antiepileptics);
+  - pregnancy;
+  - no driving after a dose;
+  - supplement purity.
+- [ ] Legal status. Singapore treats it as prescription-only (to verify), and so do other countries. The wording must work everywhere, with a "check with your doctor" line.
+- [ ] Update `EVIDENCE.md`'s "Explicitly deferred" section.
+
+**Sonnet:**
+- [ ] the preference;
+- [ ] a new block kind or a dose marker on the timeline;
+- [ ] reminders (pairs with Phase 4);
+- [ ] tests;
+- [ ] a rules version bump.
+
 ---
 
 ## Later (after Phase 4, any order) · Sonnet
@@ -95,7 +125,10 @@ Branch `feature/live-trip`. This comes after Phase 3, because "which trip is liv
 ### Before any public release
 - [ ] Remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`) and `docs/TEST-TRIPS.md`.
 - [ ] Check that no tracked file or doc mentions other apps used for comparison.
-- [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`).
+- [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`). Include two points from the Phase 1 source check:
+  - Khalsa 2003: the melatonin midpoint was about 4 h before waking, and the paper puts the low point (CBTmin) about 2 h after that midpoint, so about 2 h before waking. Eastman & Burgess 2009 give 3 to 4.5 h before waking. Rule C1 uses 3 h, inside the range the sources give.
+  - The light switch-over may sit a little after the low point (Eastman & Burgess 2009; St Hilaire 2012; Revell & Eastman 2005 Fig. 1), so eastward "seek light" starting right at it may be slightly early.
+  - The sources disagree a little on where the low point sits (about 2 to 4.5 h before waking), and the switch-over may be a little after it. Ask the reviewer whether C1's 3 h and anchoring light at the low point are right.
 
 ### Import and parsing
 - [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one.

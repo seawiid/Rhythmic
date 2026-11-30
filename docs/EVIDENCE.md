@@ -1,4 +1,4 @@
-# Evidence → rules (rule version `rules-2026.11.3`)
+# Evidence → rules (rule version `rules-2026.12.2`)
 
 Source of truth in code: `RhythmicCore/Sources/RhythmicCore/Planning/RuleBook.swift` (text + metadata) and `RuleParameters` (numbers). Changing any number requires bumping `RuleBook.version`. Every plan stores the rule version it was generated with.
 
@@ -38,15 +38,16 @@ Good sleep comes first. Light timing does most of the body-clock shifting; sleep
 | S2 | Trips < 2 days: refuse to plan, and say that CDC suggests staying on home time. Changes < 2 h: follow local time, no circadian light windows. | Source-supported (CDC "< 2 days"); the 2 h threshold is proposed | CDC Yellow Book | Needs the return flight imported to detect a short stay. |
 | C1 | Estimated body-clock minimum (Tmin) = habitual wake − 3 h. | Heuristic | CDC: "approximately 2–4 hours prior to habitual wake time" | Not a measurement. Worse with irregular sleep, recent travel, or alarms. |
 | C2 | After arrival, the estimated clock moves 1 h/day (advance) or 1.5 h/day (delay). No movement is assumed during travel. | Source-supported (population averages) | CDC Yellow Book | Used only to position windows and the end-of-plan residual. Never shown as a prediction. |
-| P1 | Preparation days (2): sleep moves 30 min/day (default "gentle") or 60 min/day, same duration, **capped at 1 h total**. Never before 21:00 or up before 04:00. The model assumes the clock follows. | Source-supported (CDC 1 h/day for 2–3 days); 30 min default is proposed | CDC; Eastman et al. 2005 (2 h/day ≈ 1 h/day advance [1.8 vs 1.5 h, n.s.], worse sleep-log measures) | Moving bedtime ≠ the clock moving equally. Eastman used ~5000 lux intermittent morning light, which our users won't reproduce. |
-| L1 | Advance: reduce light [Tmin−4 h, Tmin), prioritise [Tmin, Tmin+5 h), helpful [Tmin+5 h, Tmin+8 h). Delay: mirrored. Overlaps resolve as sleep > circadian reduce > prioritise > wind-down > helpful. | Principle source-supported; window widths proposed | CDC; Serkh & Forger 2014 (model; doesn't validate our app); PMC2829880 | CDC phrases this as morning vs evening light, not "before/after Tmin". The Tmin framing comes from the review and model literature. |
+| P1 | Preparation days (2): sleep moves 30 min/day (default "gentle") or 60 min/day, same duration, **capped at 1 h total**. Never before 21:00 or up before 04:00. The model assumes the clock follows, which needs light (see right). | Source-supported (CDC 1 h/day for 2–3 days); 30 min default is proposed | CDC; Eastman et al. 2005 (2 h/day ≈ 1 h/day advance [1.8 vs 1.5 h, n.s.], worse sleep-log measures); Revell & Eastman 2005 (Fig. 3) | Moving bedtime ≠ the clock moving equally. Eastman used ~5000 lux intermittent morning light, which our users won't reproduce. Revell & Eastman 2005 Fig. 3: 1 h/day earlier sleep moved the clock only ~10 min/day in dim light, ~30–35 min/day with bright light after waking; without light expect less shift than the plan shows. |
+| L1 | Advance: reduce light [Tmin−6 h, Tmin), prioritise [Tmin, Tmin+5 h), helpful [Tmin+5 h, Tmin+8 h). Delay: mirrored. Overlaps resolve as sleep > circadian reduce > prioritise > wind-down > helpful. | Principle source-supported; reduce width source-informed; other widths proposed | CDC; Khalsa et al. 2003 (6.7 h pulse PRC: delays before CBTmin, advances after, peak delay ≈ 4.6 h before, no prolonged dead zone); St Hilaire et al. 2012 (1 h PRC, no extended dead zone); Revell & Eastman 2005 (2 h ~3,500 lux PRC: delays from about DLMO to Tmin, advances from Tmin to about Tmin+7 h); Waterhouse et al. 2007 (6 h seek/avoid windows built from the PRC); Serkh & Forger 2014 (model; doesn't validate our app); PMC2829880 | CDC phrases this as morning vs evening light, not "before/after Tmin". Waterhouse leaves 1 h either side of Tmin; we anchor at Tmin. Eastman & Burgess 2009 put the crossover at Tmin "or a little later". |
 | L2 | Says "daylight" when the sun is up at the airport location (NOAA approximation), otherwise "bright indoor light". 30–60 min suggested, as a duration inside the window. A screen is never presented as equivalent. Never look at the sun; no sunglasses while driving. | Proposed default | CDC; Eastman 2005 protocol | 30–60 min isn't an established equivalent dose across weather and conditions. |
-| L3 | Dim light in the hour before main sleep. Since 2026.11.3 it **takes precedence** over light-seeking: light advice stops when the hour before sleep starts. Light windows can otherwise fall at any hour. | Proposed default | General sleep guidance (CDC) | For westward trips this trims the last hour of evening light. 1 h rather than 2 h, to keep most of that light. |
+| L3 | Dim light in the hour before main sleep. Since 2026.11.3 it **takes precedence** over light-seeking: light advice stops when the hour before sleep starts. Since 2026.12.2 it also shows before main sleep on a flight (before that, only ground sleep got it, leaving an empty hour). Light windows can otherwise fall at any hour. | Proposed default | General sleep guidance (CDC) | For westward trips this trims the last hour of evening light. 1 h rather than 2 h, to keep most of that light. |
 | Z1 | Destination nights keep habitual duration. Bedtime = local habitual bedtime shifted toward the body clock by max(0, residual − 2 h advance / 3 h delay), **capped at 2 h**, in 15 min steps. Guardrails: not before 21:00 local, not up before 04:00 local. They only limit a shift and never move the user's own usual times. | Proposed default | CDC (time sleep to the destination; protect sleep), PMC2829880 | The allowance, cap and guardrail values are product choices. |
-| Z2 | With "I rarely sleep on daytime flights", main sleep on a flight is only planned during the biological night (body-clock sleep window −1 h / +2 h). Without it, destination-night sleep on flights is also allowed. | Heuristic (user preference) | — | Usable flight time excludes the first 30 min and the last 45 min. |
+| Z2 | Main sleep on a flight is only planned during the biological night (body-clock sleep window −1 h / +2 h), and only when the flight takes the place of a night in bed (Z5). | Heuristic (product rule) | — | Usable flight time excludes the first 30 min and the last 45 min. |
 | Z3 | Ground sleep ends ≥ 3 h before departure. The first hour after landing stays free. | Heuristic | — | An early flight can still need an earlier wake than the 1 h limit. |
 | Z4 | Landing during the local night: sleep from landing + 1 h until the earlier of (usual or planned wake + 2 h) and (start + usual length). Planned only if ≥ 3 h fits. | Proposed default | CDC (time sleep to the destination) | — |
-| Z6 | Moving later (westward), main sleep on a flight starts at the estimated body-clock low point (C1) rather than at the usual bedtime. Before it, the L1 delay-light window applies. Up to usual length, ending ≥ 45 min before landing. | Proposed default | CDC (during flight, time sleep and light to the destination); L1 principle | Compromise: fully on destination night would mean staying awake through the low point, where light pushes the clock the wrong way. |
+| Z6 | Moving later (westward), main sleep on a flight starts 1 h before the estimated body-clock low point (C1) rather than at the usual bedtime. Before it, the L1 delay-light window applies. It ends at the earliest of: usual length, 2 h after the estimated body-clock wake (low point + 3 h, same sleep-in as Z4), or 45 min before landing. All times come from the traveller's own usual sleep. (rules-2026.12.2) | Proposed default | CDC (during flight, time sleep and light to the destination); L1 principle; Zulley et al. 1981; Czeisler et al. 1980; Duffy et al. 1999 | The 1 h lead and 2 h sleep-in are product choices; no source gives these exact numbers. Fully on destination night would mean staying awake through the low point, where light pushes the clock the wrong way. |
+| Z7 | When main flight sleep ends ≥ 3 h before the descent (landing − 45 min), an optional rest window covers the last 1.5 h before the descent (about 20–90 min suggested). | Heuristic | — (product rule) | Optional; doesn't change the main sleep or the light windows. |
 | Z5 | A flight or layover sleep is main sleep only if it's ≥ 3 h and the next ground night starts ≥ 8 h after it. Otherwise it's an optional rest: a window of up to 3 h, about 20–90 min suggested. | Proposed default | — (product rule: sleep in a bed on local night) | Thresholds are product choices. |
 | N1 | Optional nap *window* (≤ 3 h, late in the allowed range, ending ≥ 5 h before main sleep) when the awake span ≥ max(16 h, usual waking day + 1.5 h). Suggested 20–30 min. | Source-supported (20–30 min); thresholds proposed | CDC | Optional. Never notified. |
 | K1 | Caffeine permitted (users only) until 8 h before main sleep (10 h if sensitive), then "avoid". | Proposed default | CDC (sample schedule: stop 6 h before bed); Gardiner 2025 (n = 23 young men; 400 mg disrupted sleep even at 12 h; 100 mg showed no significant effect at 4 h); FDA (400 mg/day reference, not a target) | 8 h is more conservative than CDC's example and isn't a universal threshold. Dose matters but isn't tracked. Non-users are never told to start. |
@@ -70,3 +71,46 @@ Good sleep comes first. Light timing does most of the body-clock shifting; sleep
 - **Gardiner 2025:** n = 23 healthy young men. 400 mg at 12 h: sleep onset +15 min, deep sleep −21 min. 100 mg showed no significant effect at any timing.
 - **Burke 2015:** n = 5. About a double espresso 3 h before bed delayed melatonin onset by ~40 min.
 - **FDA:** 400 mg/day "not generally associated with negative effects" for most healthy adults. Sensitivity varies.
+
+## Source check (2026-11-30, light window width)
+- **Khalsa et al. 2003** (6.7 h, ~10,000 lux pulses):
+  - Delays when the pulse is centred before CBTmin, advances after.
+  - Rapid transition near CBTmin; "no prolonged 'dead zone'".
+  - Peak delay 2.7 h at about 4.6 h before CBTmin; peak advance 2.3 h at about 4 h after.
+  - The melatonin-profile midpoint averaged 4.05 h before habitual wake (range 2.7–5.8 h). The paper puts that midpoint about 2 h before CBTmin, so CBTmin itself is roughly 2 h before wake in this sample. (Corrected 2026-11-30: an earlier draft labelled the 4.05 h as CBTmin.)
+- **St Hilaire et al. 2012** (1 h pulses, timed from DLMO):
+  - Significant delays for light onset from about 2 h before to 6 h after DLMO.
+  - Crossovers about 3 h before and 9 h after DLMO.
+  - "no evidence of an extended 'dead zone'".
+- **Waterhouse et al. 2007:**
+  - Seek/avoid table "based on the phase-response curve to light", assuming Tmin 04:00.
+  - Every window is 6 h. Avoid ≈ Tmin+1 to +7 h when delaying, Tmin−7 to −1 h when advancing.
+- **Revell & Eastman 2005** (figures read 2026-11-30):
+  - Fig. 1 light PRC (2 h, ~3,500 lux pulses; Tmin estimated as DLMO + 7 h):
+    - delays for pulses from about DLMO to Tmin, deepest about 1–2 h before Tmin;
+    - advances from Tmin to about 7 h after, peak about 2 h after;
+    - zero crossing slightly after Tmin;
+    - the midday flat part is drawn dashed (extrapolated, not measured).
+  - Fig. 3, sleep/dark advanced 1 h/day for 3 days (data from Burgess 2003 and Revell 2005):
+    - the clock advanced about 10 min/day in dim light;
+    - about 30–35 min/day with intermittent bright light for 3.5 h after waking;
+    - about 40 min/day with continuous bright light.
+- **Eastman & Burgess 2009 (PMC2829880):**
+  - Crossover "around the time of the Tmin or a little later".
+  - Tmin "about 3 to 4.5 h before wake time".
+  - Westward: avoid bright light after waking; no hour count given in the text.
+
+## Source check (2026-11-30, westward flight sleep, rules-2026.12.2)
+Prompted by A1: the plan had an early riser (usual 22:00–05:00) sleep 03:00–10:00 SGT on the plane, with a blank hour before it.
+- **Zulley, Wever & Aschoff 1981** (Pflügers Arch 391:314–318; isolation, n = 20; full text read):
+  - Synchronized subjects fell asleep on average 1.34 h (± 1.97 h) *before* the rectal temperature minimum and woke about 6.94 h after it.
+  - Desynchronized subjects: sleep that began about 10 h before the minimum lasted > 15 h; sleep that began several hours after it lasted < 4 h.
+  - Used for: starting flight sleep 1 h before the estimated low point, and expecting sleep that starts this late to run short.
+- **Czeisler et al. 1980** (Science 210:1264–1267; abstract only): sleep length correlated with the temperature-rhythm phase at bedtime, not with prior time awake.
+- **Åkerstedt & Gillberg 1981** (abstracts only): sleep after morning bedtimes was about half as long as after evening bedtimes. Supporting only; not cited in the app.
+- **Duffy, Dijk, Hall & Czeisler 1999** (J Investig Med 47(3); text read, young men, n = 10 morning vs 13 evening types):
+  - CBTmin to habitual wake: 3.3 ± 1.06 h in morning types vs 2.26 ± 0.97 h in evening types (p < 0.03). Morning types "woke at a later circadian phase".
+  - Older morning types: 1.53 ± 1.89 h, closer to young evening types.
+  - Used for: early risers have less room to sleep in past their body-clock wake. C1's 3 h stays (inside CDC's 2–4 h); no chronotype or age input is added, since usual wake time already carries most of the difference. Note the study's morning types woke about 07:50, later than some users.
+- **Baehr, Revelle & Eastman 2000** (J Sleep Res 9:117–127; summary only, full text not read): Tmin near mid-sleep on average, moving toward wake in more evening-type people. Agrees with Duffy on direction; not cited in the app.
+- **Light in the hour before the low point:** Revell & Eastman 2005 put the deepest delay about 1–2 h before Tmin; Khalsa 2003 put it about 4.6 h before (longer pulses). L4 already kept that hour free of light advice before sleep, so starting sleep 1 h earlier gives up little.

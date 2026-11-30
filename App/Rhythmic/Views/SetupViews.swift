@@ -48,12 +48,6 @@ struct PreferencesView: View {
             }
 
             Section {
-                Toggle("I rarely sleep on afternoon or daytime flights", isOn: $p.rarelySleepsOnDaytimeFlights)
-            } header: { Text("Daytime flights") } footer: {
-                Text("When on, the plan never depends on sleeping on a daytime flight.")
-            }
-
-            Section {
                 Picker("Before the trip", selection: $p.preTravelShift) {
                     Text("Keep my schedule").tag(PreTravelShift.off)
                     Text("Shift gently (30 min, then 1 h)").tag(PreTravelShift.gentle)

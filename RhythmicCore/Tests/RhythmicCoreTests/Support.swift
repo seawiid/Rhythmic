@@ -27,9 +27,6 @@ func local(_ d: Date, _ zone: String) -> String {
 /// A spread of scenarios used by the invariant tests.
 enum Scenarios {
     static let demoEast = (Fixtures.namibiaSingapore, Preferences.demo)
-    static let demoEastSleepsOnFlights: (Trip, Preferences) = {
-        var p = Preferences.demo; p.rarelySleepsOnDaytimeFlights = false; return (Fixtures.namibiaSingapore, p)
-    }()
     static let west = (Fixtures.singaporeUganda, Fixtures.singaporeHomePrefs)
 
     /// Honolulu → Tokyo crosses the date line westbound (Tokyo is 19 h ahead = 5 h "behind, next day").
@@ -72,7 +69,6 @@ enum Scenarios {
 
     static let all: [(String, Trip, Preferences)] = [
         ("demoEast", demoEast.0, demoEast.1),
-        ("demoEastSleepsOnFlights", demoEastSleepsOnFlights.0, demoEastSleepsOnFlights.1),
         ("west", west.0, west.1),
         ("dateLine", dateLine.0, dateLine.1),
         ("dst", dst.0, dst.1),

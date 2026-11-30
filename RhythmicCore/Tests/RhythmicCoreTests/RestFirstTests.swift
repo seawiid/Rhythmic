@@ -38,12 +38,12 @@ struct RestFirstTests {
         #expect(sleeps(plan(Self.honolulu, Self.prefs)).contains { $0.segmentID == "202" })
     }
 
-    @Test("Flying west overnight: awake with light, then sleep from the body-clock low point")
+    @Test("Flying west overnight: awake with light, then sleep from 1 h before the body-clock low point")
     func westwardFlightSleep() {
         let p = plan(Self.london, Self.prefs)
         let lon = "Europe/London"
         let s = sleeps(p).first { $0.segmentID == "101" }!
-        #expect(span(s, lon) == "2026-12-05 19:00 – 02:00" && s.ruleIDs.contains("Z6"))
+        #expect(span(s, lon) == "2026-12-05 18:00 – 00:00" && s.ruleIDs.contains("Z6"))
         #expect(p.blocks.contains { $0.kind == .prioritizeLight && $0.segmentID == "101" && $0.end <= s.start })
     }
 
