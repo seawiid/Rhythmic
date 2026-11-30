@@ -273,7 +273,7 @@ struct CurrentActionCard: View {
         }
         if now >= plan.horizon.end {
             return Content(icon: "checkmark.circle", title: "Plan complete",
-                           subtitle: "Keep regular local sleep times and get morning daylight.", next: nil)
+                           subtitle: plan.strategy.afterPlanAdvice, next: nil)
         }
         let current = all.first { $0.span.contains(now) }
         let flight = plan.trip.segment(airborneAt: now)

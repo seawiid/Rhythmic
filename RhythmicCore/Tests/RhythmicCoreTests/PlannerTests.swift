@@ -94,8 +94,8 @@ struct PlannerInvariantTests {
         let (t, p) = Self.scenario(name)
         for n in plan(t, p).blocks where n.kind == .nap {
             #expect(n.isOptional)
-            // Naps: 20–30 min. Rests on a flight before a night in bed (Z5): up to about 90 min.
-            #expect(n.recommendedMinutes == (n.ruleIDs.contains("Z5") ? 20...90 : 20...30))
+            // Naps: 20–30 min. Rests (Z5, Z7): up to about 90 min.
+            #expect(n.recommendedMinutes == ((n.ruleIDs.contains("Z5") || n.ruleIDs.contains("Z7")) ? 20...90 : 20...30))
             #expect(n.span.duration <= 3 * 3600)
         }
     }
@@ -132,7 +132,7 @@ struct PlannerBehaviourTests {
         #expect(p.warnings.contains { $0.message.contains("may still be about") }, "must not imply full recovery")
     }
 
-    @Test("Demo with 'rarely sleep on afternoon flights': no sleep on the afternoon WDH–ADD leg")
+    @Test("Demo: no sleep on the afternoon WDH–ADD leg")
     func noAfternoonFlightSleep() {
         let p = plan(Fixtures.namibiaSingapore)
         let first = Fixtures.namibiaSingapore.segments[0]
@@ -144,21 +144,12 @@ struct PlannerBehaviourTests {
         #expect(startHome.hour! >= 20 || startHome.hour! < 4)
     }
 
-    @Test("Preference never relies on long afternoon-flight sleep; without it, more flight sleep may be planned")
-    func afternoonPreference() {
+    @Test("Never relies on long afternoon-flight sleep: flight sleep starts in the biological evening or night")
+    func afternoonFlightSleep() {
         let (trip, prefs) = Scenarios.afternoonLongHaul
         let flight = trip.segments[0]
-        var noPref = prefs; noPref.rarelySleepsOnDaytimeFlights = false
-
-        func flightSleepHours(_ p: Plan) -> Double {
-            p.blocks.filter { $0.kind == .sleep && $0.segmentID == flight.id }.map(\.span.duration).reduce(0, +) / 3600
-        }
-        let withPref = plan(trip, prefs), without = plan(trip, noPref)
-        #expect(flightSleepHours(without) > flightSleepHours(withPref), "\(flightSleepHours(without)) vs \(flightSleepHours(withPref))")
-
-        // With the preference, no flight sleep starts before ~19:00 home time (an hour before the
-        // earliest shifted biological night): nothing in the biological afternoon.
-        for s in withPref.blocks where s.kind == .sleep && s.segmentID == flight.id {
+        let p = plan(trip, prefs)
+        for s in p.blocks where s.kind == .sleep && s.segmentID == flight.id {
             let h = Calendar.current.dateComponents(in: TimeZone(identifier: prefs.homeZoneID)!, from: s.start).hour!
             #expect(h >= 19 || h < 6, "flight sleep starts at \(h):00 home time")
         }

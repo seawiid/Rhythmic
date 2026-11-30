@@ -41,18 +41,18 @@ Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) c
 - "Keep light low" is 6 h (Waterhouse 2007 table; Khalsa 2003 and St Hilaire 2012 show no long dead zone);
 - the rest before landing needs a gap of ≥ 3 h, not 2 h, and is its own rule, Z7.
 
-1. [ ] **Light wording that's always right.** Titles and details should say "light", not "morning" or "evening"; the timing shows which it is.
+1. [x] **Light wording that's always right.** Titles and details should say "light", not "morning" or "evening"; the timing shows which it is.
    - The end-of-plan warning in `Planner.build()` currently says "get morning daylight". That's wrong after westward trips. Make it direction-free.
    - In `Planner.lightBlocks`, the night-time text "The sun isn't up yet…" also shows in the evening. Change it to something like "It's dark outside, so use bright indoor light; a phone screen isn't enough."
-2. [ ] **Wider "Keep light low" window (rule L1).** Today it's the 4 h on the wrong side of the body-clock low point, so it nearly always falls inside sleep. In practice users see only about 1 h after waking, or the wind-down hour. The comparison app avoids light for about 4 h after waking before a westward trip, about 2 h before bed before an eastward trip, and in the evening part of a layover.
+2. [x] **Wider "Keep light low" window (rule L1).** Today it's the 4 h on the wrong side of the body-clock low point, so it nearly always falls inside sleep. In practice users see only about 1 h after waking, or the wind-down hour. The comparison app avoids light for about 4 h after waking before a westward trip, about 2 h before bed before an eastward trip, and in the evening part of a layover.
    - **Opus:** check the human light phase-response research first (e.g. Khalsa et al. 2003; Minors et al. 1991). Decide how wide the wrong-direction zone is, set the width from that, and record the source in `EVIDENCE.md`.
    - **Sonnet:** change the width, update the L1 text, and recheck the test trips. Expect "Keep light low" at about 05:30–08:30 on A1's prep days, about 19:30–21:30 before trip B, and part of the Tokyo layover on trip B.
-3. [ ] **Optional rest before landing.** When main sleep on a flight ends more than about 2 h before the descent starts (landing − 45 min), add an optional rest (20–90 min) in the last ~1.5 h before the descent. On A1, sleep ends ~02:00 London and the flight lands 05:55, so this should give a rest at about 03:30–05:10 London. It supports rest when the user has slept early on the plane and isn't yet on destination time. Add a rule (or extend Z5), plus tests.
-4. [ ] **Remove the "I rarely sleep on afternoon or daytime flights" setting.** Sleeping on local night in a bed is how the app works, not a preference.
+3. [x] **Optional rest before landing.** When main sleep on a flight ends more than about 2 h before the descent starts (landing − 45 min), add an optional rest (20–90 min) in the last ~1.5 h before the descent. On A1, sleep ends ~02:00 London and the flight lands 05:55, so this should give a rest at about 03:30–05:10 London. It supports rest when the user has slept early on the plane and isn't yet on destination time. Add a rule (or extend Z5), plus tests.
+4. [x] **Remove the "I rarely sleep on afternoon or daytime flights" setting.** Sleeping on local night in a bed is how the app works, not a preference.
    - Remove `Preferences.rarelySleepsOnDaytimeFlights` and its toggle in `SetupViews.swift`, and the `!prefs.rarelySleepsOnDaytimeFlights` branch in `travelSleeps()`. Keep the "on" behaviour.
    - Saved preferences that still contain the key must still decode.
    - Rewrite rule Z2's text so it no longer says "because you rarely sleep…".
-5. [ ] Recheck the four test trips in the simulator. Note the changes in `docs/TEST-TRIPS.md`.
+5. [ ] Recheck the four test trips in the simulator (engine results for A1 and B checked; phone/simulator look still to do). Note the changes in `docs/TEST-TRIPS.md`.
 
 ## Phase 2 — UI clean-up → v0.3.2 · Sonnet
 

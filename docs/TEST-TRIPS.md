@@ -47,7 +47,9 @@ Use the same usual sleep times in every app (Rhythmic: You → Sleep). For each 
 
 | Trip | Rhythmic | Other apps | Notes |
 |---|---|---|---|
-| A1 SIN→LHR | Pre-shift 1 h; plane sleep 03:00–10:00 SGT; bed 21:00 London nights 1–2; ends with ~2.9 h lag | Kept in local notes, not in the repo |  |
+| A1 SIN→LHR | Pre-shift 1 h; Keep light low 05:00–08:00, 05:30–08:30, 06:00–09:00 SGT on prep days; plane sleep 03:00–10:00 SGT with an optional rest 03:40–05:10 London before landing; bed 21:00 London nights 1–2; ends with ~2.9 h lag | Kept in local notes, not in the repo |  |
 | A2 LHR→LAX | Own plan from usual sleep, +1 h pre-shift; bed 21:00–21:30 in LA; ends ~3.3 h lag | Kept in local notes, not in the repo | A1 and A2 overlap with different advice in Rhythmic |
-| A3–4 LAX→SIN | Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights (daytime-flight setting on) |
-| B SIN→HNL | Pre-shift 1 h earlier; bed 00:00 on arrival night, then 23:30, 22:30; ends ~2.4 h lag | Kept in local notes, not in the repo | Another app adds layover advice; Rhythmic none |
+| A3–4 LAX→SIN | Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights |
+| B SIN→HNL | Pre-shift 1 h earlier; Keep light low 19:30–21:30 and 19:00–21:00 SGT before departure, and 20:00 JST to takeoff on the Tokyo layover, continuing on JL 786; bed 00:00 on arrival night, then 23:30, 22:30; ends ~2.4 h lag | Kept in local notes, not in the repo | Another app adds layover advice; Rhythmic none |
+
+rules-2026.12.1: Keep light low 6 h; rest before landing on A1. (Checked in the engine tests; the simulator check is still to do.)

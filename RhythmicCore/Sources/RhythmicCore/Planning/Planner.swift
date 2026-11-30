@@ -240,17 +240,8 @@ private struct Builder {
     func travelSleeps() -> [SleepPiece] {
         let zones = feasibleTravelZones()
         let bodyExt = bodyNights(extendedEarly: 1, late: params.bodyNightLateExtensionHours)
-        var allowed: [TimeSpan] = bodyExt
-        var rules = ["Z2", "C1"]
-        if !prefs.rarelySleepsOnDaytimeFlights {
-            // Without the preference, destination-night sleep on any flight is also acceptable.
-            var day = Zone.startOfLocalDay(trip.departure, D, addingDays: -1)
-            while day <= Zone.startOfLocalDay(trip.arrival, D) {
-                allowed.append(destinationNight(on: day))
-                day = Zone.startOfLocalDay(day, D, addingDays: 1)
-            }
-            rules = ["Z1"]
-        }
+        let allowed: [TimeSpan] = bodyExt
+        let rules = ["Z2", "C1"]
         var pieces: [SleepPiece] = []
         let tmins = bodyClockLowPoints()
         for (zone, segID) in zones {
@@ -307,6 +298,17 @@ private struct Builder {
                 travelMain.append(t)
             }
         }
+
+        // Z7: if main flight sleep ends well before the descent, offer an optional rest just before it.
+        let existing = (ground + travelMain + rests).map(\.span)
+        for t in travelMain {
+            guard let id = t.segmentID, let seg = trip.segments.first(where: { $0.id == id }) else { continue }
+            let descent = seg.arrival.adding(minutes: -params.flightDescentMinutes)
+            guard descent.timeIntervalSince(t.span.end) >= params.preLandingRestMinGapHours * 3600 else { continue }
+            let span = TimeSpan(descent.adding(hours: -params.preLandingRestHours), descent)
+            guard !(existing + rests.map(\.span)).contains(where: { $0.overlaps(span) }) else { continue }
+            rests.append(SleepPiece(span: span, segmentID: id, note: "pre-landing", rules: ["Z7"]))
+        }
         var sleeps = ground + travelMain
         sleeps.sort { $0.span.start < $1.span.start }
         // Defensive: drop any piece overlapping an earlier one (keeps invariants simple).
@@ -336,7 +338,9 @@ private struct Builder {
         }
         for r in rests {
             blocks.append(block(.nap, r.span, title: "Optional rest",
-                                detail: r.segmentID != nil
+                                detail: r.rules.contains("Z7")
+                                    ? "Rest or doze before landing if you can, up to about 90 min. It makes the day after you land easier."
+                                    : r.segmentID != nil
                                     ? "Rest or doze if you can, up to about 90 min. Your main sleep comes after you land, in a bed."
                                     : "Rest if you can find a quiet space, up to about 90 min. Your main sleep comes later, in a bed.",
                                 minutes: 20...90, optional: true, rules: r.rules, segmentID: r.segmentID))
@@ -378,7 +382,7 @@ private struct Builder {
         var strat = strategy
         strat.estimatedResidualAtEndHours = (residual(at: horizon.end) * 10).rounded() / 10
         if strat.direction != .none && strat.estimatedResidualAtEndHours >= 0.5 {
-            b.warnings.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. Keep regular local sleep times and get morning daylight."))
+            b.warnings.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. \(strat.afterPlanAdvice)"))
         }
 
         let id = Self.planID(trip: trip, prefs: prefs)
@@ -417,13 +421,13 @@ private struct Builder {
         var out: [RawLight] = []
         for t in bodyClockLowPoints() {
             if sign > 0 {
-                out.append(RawLight(kind: .reduceLight, span: TimeSpan(t.adding(hours: -4), t)))
+                out.append(RawLight(kind: .reduceLight, span: TimeSpan(t.adding(hours: -params.lightReduceHours), t)))
                 out.append(RawLight(kind: .prioritizeLight, span: TimeSpan(t, t.adding(hours: 5))))
                 out.append(RawLight(kind: .lightHelpful, span: TimeSpan(t.adding(hours: 5), t.adding(hours: 8))))
             } else {
                 out.append(RawLight(kind: .lightHelpful, span: TimeSpan(t.adding(hours: -8), t.adding(hours: -5))))
                 out.append(RawLight(kind: .prioritizeLight, span: TimeSpan(t.adding(hours: -5), t)))
-                out.append(RawLight(kind: .reduceLight, span: TimeSpan(t, t.adding(hours: 4))))
+                out.append(RawLight(kind: .reduceLight, span: TimeSpan(t, t.adding(hours: params.lightReduceHours))))
             }
         }
         return out
@@ -457,7 +461,7 @@ private struct Builder {
             case (.prioritizeLight, true):
                 return block(kind, piece, title: "Get daylight", detail: "Try to spend 30–60 min outside in this window. Don't look directly at the sun.", minutes: 30...60, rules: ["L1", "L2"])
             case (.prioritizeLight, false):
-                return block(kind, piece, title: "Bright light", detail: "The sun isn't up yet. Turn on bright indoor lights; a phone screen isn't enough.", minutes: 30...60, rules: ["L1", "L2"])
+                return block(kind, piece, title: "Bright light", detail: "It's dark outside, so use bright indoor light; a phone screen isn't enough.", minutes: 30...60, rules: ["L1", "L2"])
             case (_, true):
                 return block(kind, piece, title: "Light helpful", detail: "Daylight now also helps. Optional.", optional: true, rules: ["L1", "L2"])
             default:
