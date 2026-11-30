@@ -121,7 +121,7 @@ struct PreferencesView: View {
                         Button("Add test trips") { model.addTestTrips() }
                     }
                 } header: { Text("Testing") } footer: {
-                    Text("Made-up flights (XX) to check the timeline: London, Los Angeles and home via Tokyo in December; Honolulu via Tokyo in February. Debug builds only.")
+                    Text("Real flights to compare with other apps: SQ 322 to London, BA 283 to Los Angeles, SQ 11 home via Tokyo in December; JL 712 + JL 786 to Honolulu in February. If you already added test trips, remove and add them again. Debug builds only.")
                 }
                 #endif
 
