@@ -34,7 +34,7 @@ PR #9 (`feature/rest-first`, tag `v0.3.0-beta.1`) is open. A local-only branch (
 
 ## Phase 1 — Rules tune-up → v0.3.1 · Opus spec, Sonnet code
 
-Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) covers all of these items.
+Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) covers all of these items. A follow-up in the same PR, `rules-2026.12.2`, changes westward flight sleep (Z6) after an A1 review: it starts 1 h before the low point and ends by 2 h after the body-clock wake.
 
 **Spec ready (2026-11-30):** `docs/specs/PHASE-1-RULES-TUNE-UP.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec, not from the items below. Decisions:
 - the end-of-plan advice is specific to the direction (morning light east, evening light west);

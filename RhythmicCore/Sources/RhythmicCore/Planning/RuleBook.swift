@@ -23,7 +23,7 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.1"
+    public static let version = "rules-2026.12.2"
     static let reviewed = "2026-11-30"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
@@ -34,6 +34,9 @@ public enum RuleBook {
     static let burke2015 = "Burke et al. 2015, Sci Transl Med — https://pmc.ncbi.nlm.nih.gov/articles/PMC4657156/"
     static let khalsa2003 = "Khalsa et al. 2003, J Physiol 549(3) — https://pmc.ncbi.nlm.nih.gov/articles/PMC2342968/"
     static let stHilaire2012 = "St Hilaire et al. 2012, J Physiol 590(13) — https://pmc.ncbi.nlm.nih.gov/articles/PMC3406389/"
+    static let zulley1981 = "Zulley, Wever & Aschoff 1981, Pflügers Arch 391:314–318 — https://doi.org/10.1007/BF00581514"
+    static let czeisler1980 = "Czeisler et al. 1980, Science 210:1264–1267 — https://pubmed.ncbi.nlm.nih.gov/7434029/"
+    static let duffy1999 = "Duffy et al. 1999, J Investig Med 47(3) — https://pmc.ncbi.nlm.nih.gov/articles/PMC8530273/"
     static let waterhouse2007 = "Waterhouse et al. 2007, Lancet 369:1117–1129 — https://doi.org/10.1016/S0140-6736(07)60529-7"
     static let revell2005 = "Revell & Eastman 2005, J Biol Rhythms 20(4) — https://pubmed.ncbi.nlm.nih.gov/16077154/"
     static let fda = "FDA, Spilling the Beans (2024) — https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much"
@@ -85,7 +88,7 @@ public enum RuleBook {
              plainExplanation: "Keep lights low in the hour before planned sleep. Light advice stops when this hour starts, so it doesn't make falling asleep harder.",
              basis: .proposedDefault, sources: [cdc],
              evidenceType: "General sleep guidance",
-             assumptions: "Takes precedence over light-seeking in that hour (rules-2026.11.3). Light windows can otherwise fall at any hour the plan needs.",
+             assumptions: "Takes precedence over light-seeking in that hour (rules-2026.11.3). Applies before sleep on a flight as well as on the ground (rules-2026.12.2). Light windows can otherwise fall at any hour the plan needs.",
              reviewed: reviewed),
         Rule(id: "Z1", title: "Protect a realistic sleep opportunity",
              plainExplanation: "Each night keeps your usual sleep length and stays on local night. After arrival, bedtime is at most 2 hours from your usual one, never before 21:00, and you never get up before 04:00 unless a flight needs it. Light timing does the rest of the shifting.",
@@ -118,10 +121,10 @@ public enum RuleBook {
              assumptions: "Flight or layover sleep becomes an optional rest (window up to 3 h, about 20–90 min suggested) when a ground night starts within 8 h of it, or when less than 3 h of it fits.",
              reviewed: reviewed),
         Rule(id: "Z6", title: "Flying west overnight: sleep later on the plane",
-             plainExplanation: "When you need to move your body clock later, the plan keeps you awake with light on the flight until about your body clock's low point, then has you sleep. Light before that point moves the clock later; light after it would move it earlier, the wrong way.",
-             basis: .proposedDefault, sources: [cdc, sack2010],
-             evidenceType: "Guidance (time in-flight sleep to the destination) + light-timing principle (rule L1)",
-             assumptions: "Sleep starts at the estimated low point (rule C1) instead of fully on destination night, which would mean staying awake through the low point. Lasts your usual length or until 45 min before landing. Eastward flights are unchanged: their sleep already ends near the low point, followed by light.",
+             plainExplanation: "When you need to move your body clock later, the plan keeps you awake with light on the flight until shortly before your body clock's low point, then has you sleep. Light before that point moves the clock later; light after it would move it earlier, the wrong way. The times come from your own usual sleep, and the sleep ends close to when your body expects to wake, because sleep that starts this late in your body's night tends to be short.",
+             basis: .proposedDefault, sources: [cdc, sack2010, zulley1981, czeisler1980, duffy1999],
+             evidenceType: "Guidance (time in-flight sleep to the destination) + light-timing principle (rule L1) + sleep length depends on body-clock phase at bedtime",
+             assumptions: "Sleep starts 1 h before the estimated low point (rule C1; people on a normal rhythm fall asleep about 1.3 h before it). It ends at the earliest of: your usual sleep length, 2 h after your estimated body-clock wake (low point + 3 h, the same sleep-in as rule Z4), or 45 min before landing. The 1 h and 2 h are product choices. Eastward flights are unchanged: their sleep already ends near the low point, followed by light.",
              reviewed: reviewed),
         Rule(id: "Z7", title: "Rest before landing",
              plainExplanation: "If you've slept early on a long flight and there are still hours to go, the plan offers an optional rest shortly before landing. It's a chance to rest, not a must, and it can make the day after you land easier.",
@@ -198,6 +201,10 @@ public struct RuleParameters: Sendable {
     public var lightReduceHours = 6.0
     public var preLandingRestMinGapHours = 3.0
     public var preLandingRestHours = 1.5
+    // rules-2026.12.2 (Z6): westward flight sleep starts 1 h before the estimated low point and
+    // ends no more than 2 h after the estimated body-clock wake (same sleep-in as Z4).
+    public var flightSleepLeadHours = 1.0
+    public var flightSleepInHours = 2.0
 
     public static let current = RuleParameters()
 }

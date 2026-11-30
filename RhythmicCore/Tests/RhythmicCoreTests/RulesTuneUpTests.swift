@@ -84,4 +84,46 @@ struct RulesTuneUpTests {
             for b in plan(s.1, s.2).blocks where b.kind == .prioritizeLight { #expect(!b.detail.contains("sun isn't up")) }
         }
     }
+    // MARK: rules-2026.12.2 (Z6): westward flight sleep follows each traveller's own habit
+
+    /// A1 (SQ 322) with different usual sleep, gentle pre-trip shift. Expected plane sleep in Singapore time:
+    /// starts 1 h before the estimated low point (usual wake − 3 h, 1 h later after the pre-trip shift),
+    /// ends 2 h after the estimated body-clock wake or at the usual length, whichever is first.
+    static let habits: [(bed: (Int, Int), wake: (Int, Int), sleep: String)] = [
+        ((22, 0), (5, 0), "2026-12-06 02:00 – 08:00"),   // early riser (the A1 report)
+        ((23, 0), (5, 0), "2026-12-06 02:00 – 08:00"),   // early riser, short sleeper: still ends by 08:00
+        ((22, 30), (6, 0), "2026-12-06 03:00 – 09:00"),
+        ((21, 0), (6, 0), "2026-12-06 03:00 – 09:00"),   // long sleeper: capped by body-clock wake, not length
+        ((23, 0), (7, 0), "2026-12-06 04:00 – 10:00"),
+        ((0, 0), (8, 0), "2026-12-06 05:00 – 11:00"),    // late sleeper
+    ]
+
+    @Test("A1 plane sleep moves with the traveller's usual sleep", arguments: habits.indices)
+    func westwardSleepFollowsHabit(_ i: Int) {
+        let h = Self.habits[i]
+        var prefs = Fixtures.singaporeHomePrefs
+        prefs.bedtime = ClockTime(h.bed.0, h.bed.1); prefs.wakeTime = ClockTime(h.wake.0, h.wake.1)
+        let p = plan(Self.a1, prefs)
+        let s = p.blocks.first { $0.kind == .sleep && $0.segmentID == "SQ322" }
+        #expect(s.map { "\(local($0.start, "Asia/Singapore")) – \(local($0.end, "Asia/Singapore").suffix(5))" } == h.sleep)
+        #expect(s?.ruleIDs.contains("Z6") == true)
+        // No empty hour: light advice runs up to the hour before sleep, then a wind-down on the flight.
+        if let s {
+            let hourBefore = s.start.addingTimeInterval(-3600)
+            #expect(p.blocks.contains { $0.kind == .prioritizeLight && $0.end == hourBefore })
+            #expect(p.blocks.contains { $0.title == "Wind down" && $0.start == hourBefore && $0.end == s.start && $0.segmentID == "SQ322" })
+        }
+    }
+
+    @Test("Westward flight sleep never runs more than 2 h past the estimated body-clock wake", arguments: Scenarios.all.map(\.0))
+    func westwardSleepEndsNearBodyWake(_ name: String) {
+        let (trip, prefs) = Self.scenario(name)
+        let p = plan(trip, prefs)
+        guard p.strategy.direction == .delay else { return }
+        for s in p.blocks where s.kind == .sleep && s.ruleIDs.contains("Z6") {
+            #expect(s.span.duration <= prefs.sleepHours * 3600 + 1)
+            // Start is 1 h before the low point, so body-clock wake + 2 h = start + 1 + 3 + 2 h.
+            #expect(s.span.duration <= 6 * 3600 + 1, "\(name): \(s.span.duration / 3600) h")
+        }
+    }
 }

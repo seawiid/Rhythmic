@@ -249,11 +249,18 @@ private struct Builder {
             for a in allowed { if let x = zone.intersection(a) { candidates.append(x) } }
             // Merge overlapping candidates within this zone.
             for var c in mergeSpans(candidates) where c.duration >= 45 * 60 {
-                // Moving later (westward), Z6: stay awake with light until about the body-clock low
-                // point, then sleep. Light before it moves the clock later; light after it would move
-                // it earlier, the wrong way. CDC: time in-flight sleep to the destination.
+                // Moving later (westward), Z6: stay awake with light until shortly before the
+                // body-clock low point, then sleep. Light before it moves the clock later; light after
+                // it would move it earlier, the wrong way. CDC: time in-flight sleep to the destination.
+                // Everything here comes from the traveller's own habit: the low point from their usual
+                // wake (C1), the length from their usual sleep. Sleep starts a little before the low
+                // point (people usually fall asleep ~1.3 h before it) and ends no later than a short
+                // sleep-in past their body-clock wake, because sleep begun this late in the body night
+                // runs short.
                 if sign < 0, let t = tmins.first(where: { $0 > c.start && $0 < c.end }) {
-                    c = TimeSpan(t, min(zone.end, t.adding(hours: L)))
+                    let start = max(zone.start, t.adding(hours: -params.flightSleepLeadHours))
+                    let bodyWake = t.adding(hours: params.tminHoursBeforeWake)
+                    c = TimeSpan(start, min(zone.end, start.adding(hours: L), bodyWake.adding(hours: params.flightSleepInHours)))
                     guard c.duration >= 45 * 60 else { continue }
                 }
                 let capped = TimeSpan(c.start, min(c.end, c.start.adding(hours: L)))
@@ -320,7 +327,9 @@ private struct Builder {
         // Light windows (rules C1, L1, L2, L3)
         let circadian = lightWindows()
         let restSpans = rests.map(\.span)
-        let windDowns = sleeps.filter { $0.segmentID == nil }.map { TimeSpan($0.span.start.adding(hours: -params.windDownHours), $0.span.start) }
+        // L3 applies before every main sleep, on the ground or on a flight (rules-2026.12.2; before that,
+        // only ground sleep got it, which left an empty hour before flight sleep).
+        let windDowns = sleeps.map { TimeSpan($0.span.start.adding(hours: -params.windDownHours), $0.span.start) }
         // Rest first (L4): no light-seeking in the hours just before a planned sleep, so it doesn't
         // make falling asleep harder. Light may otherwise fall at any hour the plan needs.
         let beforeSleep = sleepSpans.map { TimeSpan($0.start.adding(hours: -params.noLightBeforeSleepHours), $0.start) }
@@ -354,8 +363,11 @@ private struct Builder {
                                 detail: seg != nil ? "Window shade down, use an eye mask, keep screens dim." : "Dim the lights. Outdoors, sunglasses help, but not while driving.",
                                 rules: ["L1", "C1"], segmentID: seg?.id))
         }
-        for w in windDownSpans {
-            blocks.append(block(.reduceLight, w, title: "Wind down", detail: "Dim the lights and slow down before bed.", rules: ["L3"]))
+        for w in windDownSpans.flatMap(splitAtFlights) {
+            let seg = trip.segment(airborneAt: w.start)
+            blocks.append(block(.reduceLight, w, title: "Wind down",
+                                detail: seg != nil ? "Screens dim and the reading light off. Get your eye mask and earplugs ready." : "Dim the lights and slow down before bed.",
+                                rules: ["L3"], segmentID: seg?.id))
         }
         for p in prioritizeSpans.flatMap(splitAtFlights) { blocks += b.lightBlocks(.prioritizeLight, p) }
         for h in helpfulSpans.flatMap(splitAtFlights) { blocks += b.lightBlocks(.lightHelpful, h) }
