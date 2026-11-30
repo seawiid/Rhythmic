@@ -52,4 +52,4 @@ Use the same usual sleep times in every app (Rhythmic: You → Sleep). For each 
 | A3–4 LAX→SIN | Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights |
 | B SIN→HNL | Pre-shift 1 h earlier; Keep light low 19:30–21:30 and 19:00–21:00 SGT before departure, and 20:00 JST to takeoff on the Tokyo layover, continuing on JL 786; bed 00:00 on arrival night, then 23:30, 22:30; ends ~2.4 h lag | Kept in local notes, not in the repo | Another app adds layover advice; Rhythmic none |
 
-rules-2026.12.1: Keep light low 6 h; rest before landing on A1. (Checked in the engine tests; the simulator check is still to do.)
+rules-2026.12.1: Keep light low 6 h; rest before landing on A1. Checked in the engine tests and in the iPhone 17 Pro Max simulator (A1 prep days, A1 rest and its "Why?" sheet, B Mon 8 evening, You screen without the flight-sleep toggle).

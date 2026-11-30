@@ -77,7 +77,7 @@ Good sleep comes first. Light timing does most of the body-clock shifting; sleep
   - Delays when the pulse is centred before CBTmin, advances after.
   - Rapid transition near CBTmin; "no prolonged 'dead zone'".
   - Peak delay 2.7 h at about 4.6 h before CBTmin; peak advance 2.3 h at about 4 h after.
-  - CBTmin averaged 4.05 h before habitual wake (range 2.7–5.8 h).
+  - The melatonin-profile midpoint averaged 4.05 h before habitual wake (range 2.7–5.8 h). The paper puts that midpoint about 2 h before CBTmin, so CBTmin itself is roughly 2 h before wake in this sample. (Corrected 2026-11-30: an earlier draft labelled the 4.05 h as CBTmin.)
 - **St Hilaire et al. 2012** (1 h pulses, timed from DLMO):
   - Significant delays for light onset from about 2 h before to 6 h after DLMO.
   - Crossovers about 3 h before and 9 h after DLMO.

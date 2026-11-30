@@ -52,7 +52,7 @@ Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) c
    - Remove `Preferences.rarelySleepsOnDaytimeFlights` and its toggle in `SetupViews.swift`, and the `!prefs.rarelySleepsOnDaytimeFlights` branch in `travelSleeps()`. Keep the "on" behaviour.
    - Saved preferences that still contain the key must still decode.
    - Rewrite rule Z2's text so it no longer says "because you rarely sleep…".
-5. [ ] Recheck the four test trips in the simulator (engine results for A1 and B checked; phone/simulator look still to do). Note the changes in `docs/TEST-TRIPS.md`.
+5. [x] Recheck the four test trips in the simulator (A1 and B checked in the simulator; A2 and A3–4 are unchanged by these rules and covered by the engine tests). Note the changes in `docs/TEST-TRIPS.md`.
 
 ## Phase 2 — UI clean-up → v0.3.2 · Sonnet
 
@@ -126,9 +126,9 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 - [ ] Remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`) and `docs/TEST-TRIPS.md`.
 - [ ] Check that no tracked file or doc mentions other apps used for comparison.
 - [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`). Include two points from the Phase 1 source check:
-  - Khalsa 2003 measured the body-clock low point about 4 h before waking; rule C1 uses 3 h.
+  - Khalsa 2003: the melatonin midpoint was about 4 h before waking, and the paper puts the low point (CBTmin) about 2 h after that midpoint, so about 2 h before waking. Eastman & Burgess 2009 give 3 to 4.5 h before waking. Rule C1 uses 3 h, inside the range the sources give.
   - The light switch-over may sit a little after the low point (Eastman & Burgess 2009; St Hilaire 2012; Revell & Eastman 2005 Fig. 1), so eastward "seek light" starting right at it may be slightly early.
-  - These two errors roughly cancel: the true low point is probably earlier than the app's estimate, and the switch-over is a little after it. The app's "low point" may therefore sit close to the real switch-over. Ask the reviewer whether to keep it.
+  - The sources disagree a little on where the low point sits (about 2 to 4.5 h before waking), and the switch-over may be a little after it. Ask the reviewer whether C1's 3 h and anchoring light at the low point are right.
 
 ### Import and parsing
 - [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one.

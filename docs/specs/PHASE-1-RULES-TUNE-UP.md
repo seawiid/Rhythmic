@@ -81,7 +81,7 @@ Add this section at the end of `EVIDENCE.md` (Opus checked these against the sou
 >   - Delays when the pulse is centred before CBTmin, advances after.
 >   - Rapid transition near CBTmin; "no prolonged 'dead zone'".
 >   - Peak delay 2.7 h at about 4.6 h before CBTmin; peak advance 2.3 h at about 4 h after.
->   - CBTmin averaged 4.05 h before habitual wake (range 2.7–5.8 h).
+>   - The melatonin-profile midpoint averaged 4.05 h before habitual wake (range 2.7–5.8 h); CBTmin is about 2 h after that midpoint (corrected 2026-11-30).
 > - **St Hilaire et al. 2012** (1 h pulses, timed from DLMO):
 >   - Significant delays for light onset from about 2 h before to 6 h after DLMO.
 >   - Crossovers about 3 h before and 9 h after DLMO.
