@@ -1,46 +1,131 @@
-# Next update — work list
+# Next update — work plan
 
-Captured 2026-11-17 after PRs #4–#6 (wordmark/icon, departure-zone planning, no-shift trips, Xcode settings).
-Pick items up in any order; the top three are the priority.
+Updated 2026-11-30 after comparing the four test trips with another jet-lag app.
+Work goes in **phases**. Each phase is one pull request and one version. Do them in order, except that Phase 2 can run alongside Phase 1 because the two touch different files.
 
-## Priority
+## Handing a phase to a new session
 
-### 1. Live trip + reminders
-- [ ] Decide which trip is **live** automatically (now inside a plan's horizon, else the next upcoming one that needs a shift) instead of relying on the user tapping a trip.
-- [ ] Queue local notifications for the live trip; re-queue when the itinerary refreshes or the live trip changes.
-- [ ] Test notifications on a real device (permission flow, delivery while locked, reschedule after plan regenerates).
-- [ ] App-layer tests for trip selection and reminder scheduling (only `RhythmicCore` has tests today).
+Start a new chat with: *"Read `docs/NEXT-UPDATE.md` and do Phase N."* The phase brief below should be enough on its own. Every session follows these rules:
 
-### 2. Every day ends with sleep
-- [x] Days stay midnight to midnight. When that night's sleep starts after midnight, the midnight line shows "Sleep at 00:45" (and "· on ET 638" when it's on a flight).
-- [x] Date line stays inside the travel day. Flying west (Honolulu → Tokyo), a landing with < 12 h of the new date left joins the travel day ("Wed 10 – Thu 11 Jun"). Flying east (Tokyo → Honolulu), the date that repeats stays one long day, so no date shows twice in the picker. A dashed line marks roughly where the flight crosses the date line, and the landing shows the new date under the city.
-- [ ] Check a real date-line trip on the phone (only covered by tests and the demo trip so far).
+- **Branch and tags.**
+  - Start a new branch from `main`, named in the brief.
+  - Tag the tested branch tip `vX.Y.Z-beta.1`.
+  - After the user merges, tag `main` `vX.Y.Z`.
+  - Never merge a pull request yourself.
+- **Rules version.** Any change to planning rules or `RuleParameters` must bump `RuleBook.version` (in `RuleBook.swift`). Otherwise saved plans don't regenerate. Keep `RuleBook.all` and `docs/EVIDENCE.md` in step.
+- **Evidence.** Don't add or change a claim in `EVIDENCE.md` without checking the source itself. The user checks evidence edits.
+- **Team ID.** `App/Rhythmic.xcodeproj/project.pbxproj` holds the user's Team ID as an uncommitted local change. Never commit it, and stash it around checkouts.
+- **Tests.**
+  - Engine: `cd RhythmicCore && swift test`.
+  - App: run the four test trips (You → Testing → Add test trips) in the iPhone 17 Pro Max simulator, and compare the result with the brief.
+- **Local-only files.** Comparison notes about other apps are kept out of git on purpose (`.git/info/exclude`). Don't commit them, and don't name other apps in tracked files.
+- **Git help.** The user isn't fluent with git. Run git commands for them and explain them in plain terms.
 
-### 3. Back-to-back trips
-- [ ] Chained trips (e.g. SIN → ADD → EBB → ADD → WDH → SIN) are planned one at a time, each assuming you start fully adjusted. Carry the estimated body-clock offset from one trip into the next.
+**Model.** Briefs marked **Sonnet** are well specified coding and testing. Briefs marked **Opus** need judgement on evidence or design. Do those parts in an Opus session, then hand the coding to Sonnet with a written spec.
 
-## Remove "home time zone"
-Planning already follows the **departure airport's zone** (`Planner` uses `trip.originZoneID`, rules `2026.11.1`). What's left of "home":
-- [ ] `SetupViews.swift` — "Home time zone" picker in preferences (`Preferences.homeZoneID`).
-- [ ] `SetupViews.swift` — "Show home time in details" toggle (`showHomeTime`).
-- [ ] `PlanView.swift` — "Home" rows in block and flight detail sheets.
-- [ ] `Planner.makePlan` short-stay check matches a "return trip" by origin/destination; keep that working without a home zone.
-- [ ] Decide: drop `homeZoneID` from `Preferences` entirely (migrate saved state), or keep it hidden for the short-stay rule only.
+---
 
-## Import and parsing
-- [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed/duplicate TripIt booking; detect superseded bookings and keep the newer one.
-- [ ] **Google Calendar**: end-to-end test (needs an OAuth client ID; currently "Not set up"). Real Google import is unvalidated.
+## Phase 0 — Close out "Rest first" → v0.3.0 · Sonnet
+
+PR #9 (`feature/rest-first`, tag `v0.3.0-beta.1`) is open. A local-only branch (never push it) holds one more commit on top of it, plus uncommitted doc changes: test-trip results and this plan.
+
+- [ ] Commit the doc changes into that local commit, rewording its message so it doesn't name another app. Check that no tracked file names another app, then fast-forward `feature/rest-first` to it and push.
+- [ ] Ask the user to merge PR #9, using **Squash and merge** so `main` gets one clean commit. Tag `main` `v0.3.0`.
+
+## Phase 1 — Rules tune-up → v0.3.1 · Opus spec, Sonnet code
+
+Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) covers all of these items.
+
+1. [ ] **Light wording that's always right.** Titles and details should say "light", not "morning" or "evening"; the timing shows which it is.
+   - The end-of-plan warning in `Planner.build()` currently says "get morning daylight". That's wrong after westward trips. Make it direction-free.
+   - In `Planner.lightBlocks`, the night-time text "The sun isn't up yet…" also shows in the evening. Change it to something like "It's dark outside, so use bright indoor light; a phone screen isn't enough."
+2. [ ] **Wider "Keep light low" window (rule L1).** Today it's the 4 h on the wrong side of the body-clock low point, so it nearly always falls inside sleep. In practice users see only about 1 h after waking, or the wind-down hour. The comparison app avoids light for about 4 h after waking before a westward trip, about 2 h before bed before an eastward trip, and in the evening part of a layover.
+   - **Opus:** check the human light phase-response research first (e.g. Khalsa et al. 2003; Minors et al. 1991). Decide how wide the wrong-direction zone is, set the width from that, and record the source in `EVIDENCE.md`.
+   - **Sonnet:** change the width, update the L1 text, and recheck the test trips. Expect "Keep light low" at about 05:30–08:30 on A1's prep days, about 19:30–21:30 before trip B, and part of the Tokyo layover on trip B.
+3. [ ] **Optional rest before landing.** When main sleep on a flight ends more than about 2 h before the descent starts (landing − 45 min), add an optional rest (20–90 min) in the last ~1.5 h before the descent. On A1, sleep ends ~02:00 London and the flight lands 05:55, so this should give a rest at about 03:30–05:10 London. It supports rest when the user has slept early on the plane and isn't yet on destination time. Add a rule (or extend Z5), plus tests.
+4. [ ] **Remove the "I rarely sleep on afternoon or daytime flights" setting.** Sleeping on local night in a bed is how the app works, not a preference.
+   - Remove `Preferences.rarelySleepsOnDaytimeFlights` and its toggle in `SetupViews.swift`, and the `!prefs.rarelySleepsOnDaytimeFlights` branch in `travelSleeps()`. Keep the "on" behaviour.
+   - Saved preferences that still contain the key must still decode.
+   - Rewrite rule Z2's text so it no longer says "because you rarely sleep…".
+5. [ ] Recheck the four test trips in the simulator. Note the changes in `docs/TEST-TRIPS.md`.
+
+## Phase 2 — UI clean-up → v0.3.2 · Sonnet
+
+Branch `feature/ui-cleanup`. No rule changes. This can run alongside Phase 1.
+
+- [ ] Onboarding still shows the old plain "Rhythmic" title and moon icon; use `Wordmark` and the R° mark.
+- [ ] Trip A3 shows "Sleep at 02:20" under both Sat 12 and Sun 13 with no time zone named. Show which clock it means.
+- [ ] Trip A2 Wed 9: the coffee window ends ~16:30 London and "No caffeine" starts ~19:00 London, with nothing in between. Find out why first. If it's a planner bug, not a display one, report back before changing rules.
+- [ ] **Remove "home time zone".** Planning already follows the departure airport's zone (`Planner` uses `trip.originZoneID`).
+  - `SetupViews.swift`: the "Home time zone" picker (`Preferences.homeZoneID`) and the "Show home time in details" toggle (`showHomeTime`).
+  - `PlanView.swift`: the "Home" rows in the block and flight detail sheets.
+  - `Planner.makePlan`'s short-stay check matches a "return trip" by origin and destination. Keep that working without a home zone.
+  - Drop `homeZoneID` from `Preferences`. Saved preferences must still decode.
+- [ ] Note any other UI bugs found on the phone here.
+
+## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review
+
+Branch `feature/back-to-back`. This is the biggest gap the comparison found.
+
+Today, each trip is planned as if the user starts fully adjusted. On trip A, A1 and A2 overlap on Mon 7 and Tue 8 Dec and give different advice for the same nights (bed 21:00 vs 22:30). If the estimate is carried through trip A, the user arrives home about 13 h out of step, not 8.
+
+Goals:
+- [ ] Carry the estimated body-clock offset from one trip into the next. The next trip starts from where the last one left the body clock, not from usual sleep.
+- [ ] Choose how far to adjust with the whole chain in view. If the next trip goes back the other way or comes soon, adjust only partly for the current stop, or not at all. CDC: under 2 days, stay on home time. This replaces the "short stay" refusal, which the user hits on many regional trips.
+- [ ] One plan's advice per day where trips overlap. The earlier plan ends where the next begins, and the next trip's prep days follow on from the earlier plan's nights.
+- [ ] Keep the plan limits: at most 2 days before the first flight and 2 days after the last arrival.
+- [ ] Tests built on trip A and a real chain (SIN → ADD → EBB → ADD → WDH → SIN).
+- [ ] The body-clock model stays as it is: fixed average rates (1 h a day east, 1.5 h a day west), with light windows placed around that estimate. It doesn't predict adjustment from the light the user gets.
+
+**How to run it:** an Opus session plans it in plan mode and writes the design into `docs/` for the user to approve. Sonnet builds it from that design, and Opus reviews the pull request.
+
+## Phase 4 — Live trip + reminders → v0.5.0 · Sonnet
+
+Branch `feature/live-trip`. This comes after Phase 3, because "which trip is live" depends on how chained trips are planned.
+
+- [ ] Choose the **live** trip automatically: the one whose plan covers now, otherwise the next upcoming trip that needs a shift. Stop relying on the user tapping a trip.
+- [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes.
+- [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
+- [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
+
+---
+
+## Later (after Phase 4, any order) · Sonnet
+
+### Before any public release
+- [ ] Remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`) and `docs/TEST-TRIPS.md`.
+- [ ] Check that no tracked file or doc mentions other apps used for comparison.
+- [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`).
+
+### Import and parsing
+- [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one.
+- [ ] **Google Calendar**: end-to-end test. It needs an OAuth client ID and shows "Not set up" today, so real Google import hasn't been tested.
 - [ ] Background refresh of TripIt / Google so trips and reminders stay current without opening the app.
 
-## UI clean-up
-- [ ] Onboarding still shows the old plain "Rhythmic" title and moon icon; use `Wordmark` and the R° mark.
-- [ ] General UI and parsing bugs found while using it on the phone (add specifics here as they come up).
+### Planning
+- [ ] **Missed sleep**: the plan doesn't adapt if a sleep block is skipped.
+- [ ] Optional setting: how long before a flight you leave for the airport (now fixed at 3 h).
+- [ ] Check a real date-line trip on the phone (only covered by tests and the demo trip so far).
 
-## Planning gaps (known v1 limits)
-- [ ] **Short stays** (< ~2 days) return "not supported". Plan a "stay on home time" version instead; the user takes many short regional trips.
-- [ ] **Missed sleep**: plan doesn't adapt if a sleep block is skipped.
-
-## Nice to have
-- [ ] Lock-screen widget / Live Activity for the Now · Up next card (pairs with the live-trip work).
+### Nice to have
+- [ ] Lock-screen widget / Live Activity for the Now · Up next card (pairs with Phase 4).
 - [ ] TestFlight (needs the $99 developer account) to end the 7-day reinstall.
-- [ ] Git-ignored `Signing.local.xcconfig` for Team ID and bundle ID so nobody edits `project.pbxproj` to build to a phone.
+- [ ] Git-ignored `Signing.local.xcconfig` for Team ID and bundle ID, so nobody has to edit `project.pbxproj` to build to a phone.
+
+---
+
+## Done
+
+### Every day ends with sleep (v0.2.0)
+- [x] Days stay midnight to midnight; a "Sleep at 00:45" line shows when sleep starts after midnight.
+- [x] The date line stays inside the travel day, with a dashed crossing marker and no date shown twice.
+
+### Rest first (v0.3.0, rules-2026.11.3)
+- [x] Sleep stays on local night, at most 2 h from usual bedtime, inside 21:00 / 04:00 guardrails.
+- [x] Night landing → sleep about an hour after landing, with a sleep-in up to 2 h.
+- [x] No main sleep on a flight when a night in a bed follows within 8 h; an optional rest instead.
+- [x] Pre-trip shift capped at 1 h total.
+- [x] Light advice stops in the hour before bed; light blocks split at takeoff and landing.
+- [x] Flying west overnight: awake with light until about the body-clock low point, then sleep on the plane.
+- [x] Test trips use real flights; results recorded in `docs/TEST-TRIPS.md`.
+- [x] Compared the test trips with another jet-lag app (notes kept locally, not in git).

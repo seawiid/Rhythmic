@@ -56,10 +56,12 @@ struct PreferencesView: View {
             Section {
                 Picker("Before the trip", selection: $p.preTravelShift) {
                     Text("Keep my schedule").tag(PreTravelShift.off)
-                    Text("Shift gently (30 min/day)").tag(PreTravelShift.gentle)
-                    Text("Shift 1 h/day").tag(PreTravelShift.standard)
+                    Text("Shift gently (30 min, then 1 h)").tag(PreTravelShift.gentle)
+                    Text("Shift 1 h both nights").tag(PreTravelShift.standard)
                 }
-            } header: { Text("Pre-travel adjustment") }
+            } header: { Text("Pre-travel adjustment") } footer: {
+                Text("Over the two nights before you fly. The plan never moves your sleep more than 1 hour before a trip, so you set off rested.")
+            }
 
             Section {
                 Picker("Caffeine", selection: $p.caffeine) {
@@ -119,7 +121,7 @@ struct PreferencesView: View {
                         Button("Add test trips") { model.addTestTrips() }
                     }
                 } header: { Text("Testing") } footer: {
-                    Text("Made-up flights (XX) to check the timeline: London, Los Angeles and home via Tokyo in December; Honolulu via Tokyo in February. Debug builds only.")
+                    Text("Real flights to compare with other apps: SQ 322 to London, BA 283 to Los Angeles, SQ 11 home via Tokyo in December; JL 712 + JL 786 to Honolulu in February. If you already added test trips, remove and add them again. Debug builds only.")
                 }
                 #endif
 

@@ -1,9 +1,29 @@
-# Evidence → rules (rule version `rules-2026.11.0`)
+# Evidence → rules (rule version `rules-2026.11.3`)
 
 Source of truth in code: `RhythmicCore/Sources/RhythmicCore/Planning/RuleBook.swift` (text + metadata) and `RuleParameters` (numbers). Changing any number requires bumping `RuleBook.version`. Every plan stores the rule version it was generated with.
 
 **Reviewed:** 2026-11-16. The source claims were re-checked against the live pages on that date (summary below).
 **Status:** engineering-validated only. **No clinical validation and no specialist review yet.** All rules marked *Proposed default* need review by a sleep or circadian specialist before anyone outside the project relies on them.
+
+## Rest first (rules-2026.11.3, 2026-11-29)
+Good sleep comes first. Light timing does most of the body-clock shifting; sleep stays on local night. These are product choices made with the user after testing real-looking trips. They need specialist review like the other proposed defaults.
+
+**What is unchanged from the guidance:**
+- direction of shift;
+- adjustment rates (CDC);
+- light timing around the body-clock low point;
+- 20–30 min naps;
+- caffeine cutoff.
+
+**Where it is more conservative than CDC:**
+- The pre-trip shift is capped at 1 h total. CDC allows 1 h/day for 2–3 days.
+
+**Where it goes further:**
+- Sleep stays on local night from the first night, within 2 h of the usual bedtime. CDC: time sleep, meals and light to the destination time zone, and stay awake during the local day (page checked 2026-11-29).
+
+**Trade-off:**
+- The clock may adjust a little more slowly in the first days.
+- The aim is to avoid short or badly timed sleep. CDC: sleep loss during travel can worsen jet-lag symptoms (page checked 2026-11-29).
 
 ## Basis legend
 - **Source-supported**: the rule follows directly from cited guidance or research. It's still general guidance, not an individual prediction.
@@ -18,13 +38,16 @@ Source of truth in code: `RhythmicCore/Sources/RhythmicCore/Planning/RuleBook.sw
 | S2 | Trips < 2 days: refuse to plan, and say that CDC suggests staying on home time. Changes < 2 h: follow local time, no circadian light windows. | Source-supported (CDC "< 2 days"); the 2 h threshold is proposed | CDC Yellow Book | Needs the return flight imported to detect a short stay. |
 | C1 | Estimated body-clock minimum (Tmin) = habitual wake − 3 h. | Heuristic | CDC: "approximately 2–4 hours prior to habitual wake time" | Not a measurement. Worse with irregular sleep, recent travel, or alarms. |
 | C2 | After arrival, the estimated clock moves 1 h/day (advance) or 1.5 h/day (delay). No movement is assumed during travel. | Source-supported (population averages) | CDC Yellow Book | Used only to position windows and the end-of-plan residual. Never shown as a prediction. |
-| P1 | Preparation days (2): sleep moves 30 min/day (default "gentle") or 60 min/day, same duration. The model assumes the clock follows. | Source-supported (CDC 1 h/day for 2–3 days); 30 min default is proposed | CDC; Eastman et al. 2005 (2 h/day ≈ 1 h/day advance [1.8 vs 1.5 h, n.s.], worse sleep-log measures) | Moving bedtime ≠ the clock moving equally. Eastman used ~5000 lux intermittent morning light, which our users won't reproduce. |
+| P1 | Preparation days (2): sleep moves 30 min/day (default "gentle") or 60 min/day, same duration, **capped at 1 h total**. Never before 21:00 or up before 04:00. The model assumes the clock follows. | Source-supported (CDC 1 h/day for 2–3 days); 30 min default is proposed | CDC; Eastman et al. 2005 (2 h/day ≈ 1 h/day advance [1.8 vs 1.5 h, n.s.], worse sleep-log measures) | Moving bedtime ≠ the clock moving equally. Eastman used ~5000 lux intermittent morning light, which our users won't reproduce. |
 | L1 | Advance: reduce light [Tmin−4 h, Tmin), prioritise [Tmin, Tmin+5 h), helpful [Tmin+5 h, Tmin+8 h). Delay: mirrored. Overlaps resolve as sleep > circadian reduce > prioritise > wind-down > helpful. | Principle source-supported; window widths proposed | CDC; Serkh & Forger 2014 (model; doesn't validate our app); PMC2829880 | CDC phrases this as morning vs evening light, not "before/after Tmin". The Tmin framing comes from the review and model literature. |
 | L2 | Says "daylight" when the sun is up at the airport location (NOAA approximation), otherwise "bright indoor light". 30–60 min suggested, as a duration inside the window. A screen is never presented as equivalent. Never look at the sun; no sunglasses while driving. | Proposed default | CDC; Eastman 2005 protocol | 30–60 min isn't an established equivalent dose across weather and conditions. |
-| L3 | Dim light in the hour before main sleep (yields to circadian "prioritise" windows). | Proposed default | General sleep guidance (CDC) | — |
-| Z1 | Destination nights keep habitual duration. Bedtime = local habitual bedtime shifted toward the body clock by max(0, residual − 2 h advance / 3 h delay), in 15 min steps. | Proposed default | CDC (protect sleep), PMC2829880 | The allowance values are product choices. |
+| L3 | Dim light in the hour before main sleep. Since 2026.11.3 it **takes precedence** over light-seeking: light advice stops when the hour before sleep starts. Light windows can otherwise fall at any hour. | Proposed default | General sleep guidance (CDC) | For westward trips this trims the last hour of evening light. 1 h rather than 2 h, to keep most of that light. |
+| Z1 | Destination nights keep habitual duration. Bedtime = local habitual bedtime shifted toward the body clock by max(0, residual − 2 h advance / 3 h delay), **capped at 2 h**, in 15 min steps. Guardrails: not before 21:00 local, not up before 04:00 local. They only limit a shift and never move the user's own usual times. | Proposed default | CDC (time sleep to the destination; protect sleep), PMC2829880 | The allowance, cap and guardrail values are product choices. |
 | Z2 | With "I rarely sleep on daytime flights", main sleep on a flight is only planned during the biological night (body-clock sleep window −1 h / +2 h). Without it, destination-night sleep on flights is also allowed. | Heuristic (user preference) | — | Usable flight time excludes the first 30 min and the last 45 min. |
-| Z3 | Ground sleep ends ≥ 3 h before departure. The first hour after landing stays free. | Heuristic | — | — |
+| Z3 | Ground sleep ends ≥ 3 h before departure. The first hour after landing stays free. | Heuristic | — | An early flight can still need an earlier wake than the 1 h limit. |
+| Z4 | Landing during the local night: sleep from landing + 1 h until the earlier of (usual or planned wake + 2 h) and (start + usual length). Planned only if ≥ 3 h fits. | Proposed default | CDC (time sleep to the destination) | — |
+| Z6 | Moving later (westward), main sleep on a flight starts at the estimated body-clock low point (C1) rather than at the usual bedtime. Before it, the L1 delay-light window applies. Up to usual length, ending ≥ 45 min before landing. | Proposed default | CDC (during flight, time sleep and light to the destination); L1 principle | Compromise: fully on destination night would mean staying awake through the low point, where light pushes the clock the wrong way. |
+| Z5 | A flight or layover sleep is main sleep only if it's ≥ 3 h and the next ground night starts ≥ 8 h after it. Otherwise it's an optional rest: a window of up to 3 h, about 20–90 min suggested. | Proposed default | — (product rule: sleep in a bed on local night) | Thresholds are product choices. |
 | N1 | Optional nap *window* (≤ 3 h, late in the allowed range, ending ≥ 5 h before main sleep) when the awake span ≥ max(16 h, usual waking day + 1.5 h). Suggested 20–30 min. | Source-supported (20–30 min); thresholds proposed | CDC | Optional. Never notified. |
 | K1 | Caffeine permitted (users only) until 8 h before main sleep (10 h if sensitive), then "avoid". | Proposed default | CDC (sample schedule: stop 6 h before bed); Gardiner 2025 (n = 23 young men; 400 mg disrupted sleep even at 12 h; 100 mg showed no significant effect at 4 h); FDA (400 mg/day reference, not a target) | 8 h is more conservative than CDC's example and isn't a universal threshold. Dose matters but isn't tracked. Non-users are never told to start. |
 | K2 | No caffeine in the hour before an optional nap window. | Proposed default | — | — |

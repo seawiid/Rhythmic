@@ -19,6 +19,8 @@ final class AppModel {
     init() {
         state = Store.load()
         reconcilePlan(announce: true)
+        // Save a plan regenerated at launch (e.g. new rule version), or the notice repeats every launch.
+        persist()
     }
 
     // MARK: Derived

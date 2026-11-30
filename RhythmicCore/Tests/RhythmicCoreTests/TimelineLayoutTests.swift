@@ -244,9 +244,9 @@ struct TimelineLayoutTests {
         // 23 Nov: night is on the 00:10 ADD → SIN flight.
         let n23 = note(23)!
         #expect(local(n23.start, n23.zoneID) == "2026-11-24 00:40" && n23.segment?.destination == "SIN")
-        // 24 Nov, Singapore: bedtime after midnight, on the ground.
+        // 24 Nov, Singapore: bedtime at midnight (2 h after the usual 22:00, the most it moves), on the ground.
         let n24 = note(24)!
-        #expect(local(n24.start, n24.zoneID) == "2026-11-25 00:45" && n24.segment == nil && n24.zoneID == "Asia/Singapore")
+        #expect(local(n24.start, n24.zoneID) == "2026-11-25 00:00" && n24.segment == nil && n24.zoneID == "Asia/Singapore")
         // Ordinary days (sleep runs across midnight) and the last day: nothing.
         #expect(note(21) == nil && note(22) == nil && note(25) == nil && note(26) == nil)
     }
