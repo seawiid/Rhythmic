@@ -1,7 +1,7 @@
 # Next update — work plan
 
 Updated 2026-11-30 after comparing the four test trips with another jet-lag app.
-Work goes in **phases**. Each phase is one pull request and one version. Do them in order, except that Phase 2 can run alongside Phase 1 because the two touch different files.
+Work goes in **phases**. Each phase is one pull request and one version. Do them in order. Phase 2B (added 2026-11-30) comes straight after Phase 2.
 
 ## Handing a phase to a new session
 
@@ -68,6 +68,30 @@ Branch `feature/ui-cleanup`. No rule changes. This can run alongside Phase 1.
   - Drop `homeZoneID` from `Preferences`. Saved preferences must still decode.
 - [ ] Note any other UI bugs found on the phone here.
 
+## Phase 2B — Plan screen polish → v0.3.3 · Sonnet
+
+Branch `feature/plan-polish`. Added 2026-11-30 from the user's phone testing. Do it **after Phase 2**, because both change `PlanView.swift` (Phase 2 removes the "Home" row from the pop-up, and this phase rewrites the pop-up).
+
+**Defaults marked *(default)* weren't confirmed by the user. Ask them before building.**
+
+1. [ ] **Merge back-to-back slots of the same kind.** Two or three "Light helpful", "Seek light" or "Keep light low" slots in a row should show as one slot. Example: test trip 4, SIN → NRT → HNL on Wed 10 Feb.
+   - Why it happens: `Planner` cuts light spans at every takeoff and landing (`splitAtFlights`), and cuts light spans again at sunrise and sunset (`Solar.splitByDaylight` in `lightBlocks`). "Get daylight" and "Bright light" are both `.prioritizeLight`, so they should join too.
+   - Fix it in the engine, not just on screen. Then the timeline, the NOW card and reminders all agree, and you get one reminder, not one per piece. After the blocks are built, join neighbouring blocks of the same `kind` whose times touch.
+   - A joined block needs one short note that covers every case. For example: "Get as much light as you can: outside if it's light, bright indoor light if it's dark, the window shade and reading light on a plane. A phone screen isn't enough."
+   - Different kinds stay separate (for example "Seek light" next to "Light helpful").
+   - This changes the plan output, so bump `RuleBook.version`. Engine tests: no two touching blocks of the same kind, across several sleep profiles.
+2. [ ] **Short, half-screen pop-up when a slot is tapped** (`BlockDetail` in `PlanView.swift`).
+   - Use `.presentationDetents([.medium])`.
+   - Show the title and what to do (`block.detail`). *(default)* Keep the "aim for 30–60 min any time in this window" line.
+   - Remove the Time section (local time, length, home time) and the whole "Why?" section (basis, evidence, assumptions, sources, reviewed date). The app should just work. Sources are for development only and stay in `RuleBook` and `docs/EVIDENCE.md`.
+   - *(default)* The "All rules" list on the "How this plan works" screen (`AboutPlan`) shows only in debug builds (`#if DEBUG`), so the user can still check which rule made a slot. Remove the line "Tap any block for exact times and why" there.
+3. [ ] **Keep the header fixed while scrolling.** The "Rhythmic" header, the trip title and the date selector stay at the top. The NOW card and the timeline scroll under them. Move those three views out of the `ScrollView` (or use a pinned section header), with a solid background so text doesn't show through. Check that "scroll to now" and the next-day button still land correctly below the fixed header.
+4. [ ] **Swipe left or right to change days.** A swipe on the timeline area moves to the next or previous day, and the date selector follows. Swiping the date strip itself still scrolls the strip. A swipe must not trigger a tap on a slot, and up-and-down scrolling must still work. Stop at the first and last day.
+5. [ ] **NOW card wording** (`CurrentActionCard`). It already updates every minute. It shows the current slot ("Get daylight", "Sleep", "Keep light low"…), its end time and "Up next". It also shows "Plan starts…", "In flight", and "Plan complete". It always uses the real current time, not the day being viewed.
+   - *(default)* Change the empty state "Nothing scheduled · Follow local time" so it leads with what's next. For example: title "Free time", subtitle "Seek light in 2 h 10 min".
+   - Once item 1 is done, "Until 14:30" covers the whole joined slot.
+6. [ ] Check in the simulator on all four test trips, especially trip 4 (Wed 10 Feb), and note the results in `docs/TEST-TRIPS.md`.
+
 ## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review
 
 Branch `feature/back-to-back`. This is the biggest gap the comparison found.
@@ -89,6 +113,7 @@ Goals:
 Branch `feature/live-trip`. This comes after Phase 3, because "which trip is live" depends on how chained trips are planned.
 
 - [ ] Choose the **live** trip automatically: the one whose plan covers now, otherwise the next upcoming trip that needs a shift. Stop relying on the user tapping a trip.
+- [ ] The NOW card follows the live trip, not the trip the user last tapped.
 - [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes.
 - [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
 - [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
