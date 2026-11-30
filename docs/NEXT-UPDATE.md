@@ -25,16 +25,21 @@ Start a new chat with: *"Read `docs/NEXT-UPDATE.md` and do Phase N."* The phase 
 
 ---
 
-## Phase 0 — Close out "Rest first" → v0.3.0 · Sonnet
+## Phase 0 — Close out "Rest first" → v0.3.0 · Sonnet · ✅ done 2026-11-30
 
 PR #9 (`feature/rest-first`, tag `v0.3.0-beta.1`) is open. A local-only branch (never push it) holds one more commit on top of it, plus uncommitted doc changes: test-trip results and this plan.
 
-- [ ] Commit the doc changes into that local commit, rewording its message so it doesn't name another app. Check that no tracked file names another app, then fast-forward `feature/rest-first` to it and push.
-- [ ] Ask the user to merge PR #9, using **Squash and merge** so `main` gets one clean commit. Tag `main` `v0.3.0`.
+- [x] Commit the doc changes into that local commit, rewording its message so it doesn't name another app. Check that no tracked file names another app, then fast-forward `feature/rest-first` to it and push.
+- [x] Ask the user to merge PR #9, using **Squash and merge** so `main` gets one clean commit. Tag `main` `v0.3.0`.
 
 ## Phase 1 — Rules tune-up → v0.3.1 · Opus spec, Sonnet code
 
 Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) covers all of these items.
+
+**Spec ready (2026-11-30):** `docs/specs/PHASE-1-RULES-TUNE-UP.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec, not from the items below. Decisions:
+- the end-of-plan advice is specific to the direction (morning light east, evening light west);
+- "Keep light low" is 6 h (Waterhouse 2007 table; Khalsa 2003 and St Hilaire 2012 show no long dead zone);
+- the rest before landing needs a gap of ≥ 3 h, not 2 h, and is its own rule, Z7.
 
 1. [ ] **Light wording that's always right.** Titles and details should say "light", not "morning" or "evening"; the timing shows which it is.
    - The end-of-plan warning in `Planner.build()` currently says "get morning daylight". That's wrong after westward trips. Make it direction-free.
@@ -88,6 +93,31 @@ Branch `feature/live-trip`. This comes after Phase 3, because "which trip is liv
 - [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
 - [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
 
+## Phase 5 — Optional melatonin → v0.6.0 · Opus evidence + spec, Sonnet build
+
+Branch `feature/melatonin`. This comes after Phase 3, because melatonin timing has to follow chained trips.
+
+It's opt-in and off by default: "I use melatonin". It adds timing advice only. The body-clock model keeps its fixed rates, because the app can't know whether a dose was taken.
+
+**Opus**, from the sources themselves, before any spec:
+- [ ] Phase-shifting use: low dose (about 0.5 mg) and its timing, from the melatonin PRC. Revell & Eastman 2005 Fig. 1 and 3 report about 50 min/day with morning light, against about 30–35 min/day with light alone. Check the underlying studies (Burgess 2003; Revell 2005; Lewy 1998).
+- [ ] Decide whether delays get any melatonin advice. A morning dose sedates, so it may be impractical.
+- [ ] Sleep-promoting use at local bedtime (Cochrane review; CDC Yellow Book).
+- [ ] Safety:
+  - interactions (e.g. anticoagulants, antiepileptics);
+  - pregnancy;
+  - no driving after a dose;
+  - supplement purity.
+- [ ] Legal status. Singapore treats it as prescription-only (to verify), and so do other countries. The wording must work everywhere, with a "check with your doctor" line.
+- [ ] Update `EVIDENCE.md`'s "Explicitly deferred" section.
+
+**Sonnet:**
+- [ ] the preference;
+- [ ] a new block kind or a dose marker on the timeline;
+- [ ] reminders (pairs with Phase 4);
+- [ ] tests;
+- [ ] a rules version bump.
+
 ---
 
 ## Later (after Phase 4, any order) · Sonnet
@@ -95,7 +125,10 @@ Branch `feature/live-trip`. This comes after Phase 3, because "which trip is liv
 ### Before any public release
 - [ ] Remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`) and `docs/TEST-TRIPS.md`.
 - [ ] Check that no tracked file or doc mentions other apps used for comparison.
-- [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`).
+- [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`). Include two points from the Phase 1 source check:
+  - Khalsa 2003 measured the body-clock low point about 4 h before waking; rule C1 uses 3 h.
+  - The light switch-over may sit a little after the low point (Eastman & Burgess 2009; St Hilaire 2012; Revell & Eastman 2005 Fig. 1), so eastward "seek light" starting right at it may be slightly early.
+  - These two errors roughly cancel: the true low point is probably earlier than the app's estimate, and the switch-over is a little after it. The app's "low point" may therefore sit close to the real switch-over. Ask the reviewer whether to keep it.
 
 ### Import and parsing
 - [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one.
