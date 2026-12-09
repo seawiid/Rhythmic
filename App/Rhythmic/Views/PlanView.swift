@@ -149,7 +149,6 @@ struct PlanView: View {
                 // About a third of the screen; can be pulled up if the text is long or the type is large.
                 .presentationDetents([.fraction(0.34), .medium])
                 .presentationDragIndicator(.visible)
-                .presentationBackground(Palette.surface)   // solid, not see-through
         }
         .sheet(item: $selectedEvent) { FlightEventDetail(event: $0, trip: plan.trip, plan: plan).presentationDetents([.medium, .large]) }
     }
@@ -375,7 +374,6 @@ struct BlockDetail: View {
             }
         }
         .padding(.horizontal, 22).padding(.top, 40).padding(.bottom, 12)
-        .background(Palette.surface)
     }
 }
 
