@@ -86,48 +86,72 @@ struct PlanView: View {
     var body: some View {
         let days = days
         let day = days[min(selectedDay, days.count - 1)]
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    PlanHeader()
-                    Text(plan.trip.title)
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondary)
-                        .padding(.top, 2)
-                        .accessibilityLabel("Route: " + plan.trip.segments.map(\.origin).joined(separator: ", ") + ", " + plan.trip.last.destination)
-                    DaySelector(days: days, selected: $selectedDay)
-                        .padding(.top, 14)
-                        .id("day-selector")
-                    CurrentActionCard(plan: plan, now: clock)
-                        .padding(.top, 14)
-                    // Only critical warnings take space here; the rest are in the plan's details.
-                    ForEach(plan.warnings.filter { $0.severity == .critical }, id: \.self) { w in
-                        Label(w.message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Palette.secondary)
-                            .padding(.top, 10)
+        VStack(spacing: 0) {
+            // Fixed header: stays put while the plan scrolls underneath.
+            VStack(alignment: .leading, spacing: 0) {
+                PlanHeader()
+                Text(plan.trip.title)
+                    .font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondary)
+                    .padding(.top, 2)
+                    .accessibilityLabel("Route: " + plan.trip.segments.map(\.origin).joined(separator: ", ") + ", " + plan.trip.last.destination)
+                DaySelector(days: days, selected: $selectedDay)
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
+            }
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Palette.background.ignoresSafeArea(edges: .top))
+
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        CurrentActionCard(plan: plan, now: clock)
+                            .padding(.top, 8)
+                            .id("top")
+                        // Only critical warnings take space here; the rest are in the plan's details.
+                        ForEach(plan.warnings.filter { $0.severity == .critical }, id: \.self) { w in
+                            Label(w.message, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Palette.secondary)
+                                .padding(.top, 10)
+                        }
+                        DayTimeline(plan: plan, day: day, now: clock,
+                                    onSelectBlock: { selectedBlock = $0 }, onSelectEvent: { selectedEvent = $0 })
+                            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                            .padding(.top, 18)
+                            .id(day.id)
+                        dayFooter(days: days, day: day, proxy: proxy)
+                            .padding(.top, 8).padding(.bottom, 24)
                     }
-                    DayTimeline(plan: plan, day: day, now: clock,
-                                onSelectBlock: { selectedBlock = $0 }, onSelectEvent: { selectedEvent = $0 })
-                        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-                        .padding(.top, 18)
-                        .id(day.id)
-                    dayFooter(days: days, day: day, proxy: proxy)
-                        .padding(.top, 8).padding(.bottom, 24)
+                    .padding(.horizontal, 16)
                 }
-                .padding(.horizontal, 16)
+                // A clearly horizontal swipe changes the day. Simultaneous, so vertical scrolling and taps on slots still work.
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 30)
+                        .onEnded { g in
+                            let dx = g.translation.width, dy = g.translation.height
+                            guard abs(dx) > 60, abs(dx) > 2 * abs(dy) else { return }
+                            let target = dx < 0 ? day.index + 1 : day.index - 1   // swipe left = next day
+                            guard days.indices.contains(target) else { return }
+                            go(to: target, proxy: proxy)
+                        }
+                )
+                .background(Palette.background)
+                .onAppear {
+                    selectedDay = defaultDay(days)
+                    scrollToNow(proxy, days: days)
+                }
+                .onChange(of: plan.id) { selectedDay = defaultDay(days) }
             }
-            .background(Palette.background)
-            .safeAreaInset(edge: .top, spacing: 0) {
-                // Solid status-bar backing so content never scrolls under the clock.
-                Color.clear.frame(height: 0).background(Palette.background.ignoresSafeArea(edges: .top))
-            }
-            .onAppear {
-                selectedDay = defaultDay(days)
-                scrollToNow(proxy, days: days)
-            }
-            .onChange(of: plan.id) { selectedDay = defaultDay(days) }
         }
+        .background(Palette.background)
         .onReceive(tick) { clock = $0 }
-        .sheet(item: $selectedBlock) { BlockDetail(block: $0, plan: plan) }
+        .sheet(item: $selectedBlock) { BlockDetail(block: $0).presentationDetents([.medium]) }
         .sheet(item: $selectedEvent) { FlightEventDetail(event: $0, trip: plan.trip, plan: plan).presentationDetents([.medium, .large]) }
+    }
+
+    /// Show another day and start it from its top, not where the previous one ended.
+    private func go(to index: Int, proxy: ScrollViewProxy) {
+        withAnimation { selectedDay = index }
+        DispatchQueue.main.async { withAnimation { proxy.scrollTo("top", anchor: .top) } }
     }
 
     private func defaultDay(_ days: [TimelineDay]) -> Int {
@@ -159,11 +183,7 @@ struct PlanView: View {
             let next = days[day.index + 1]
             HStack {
                 Spacer()
-                Button {
-                    selectedDay = next.index
-                    // Start the next day from its top, not where the previous one ended.
-                    DispatchQueue.main.async { withAnimation { proxy.scrollTo("day-selector", anchor: .top) } }
-                } label: {
+                Button { go(to: next.index, proxy: proxy) } label: {
                     Label(TimeFmt.dayLabel(next), systemImage: "chevron.right")
                         .labelStyle(TrailingIconLabel())
                         .font(.footnote).foregroundStyle(Palette.secondary)
@@ -282,8 +302,12 @@ struct CurrentActionCard: View {
                 return Content(icon: "airplane", title: "In flight", subtitle: "\(flight.origin) → \(flight.destination)",
                                next: nextStep(after: now, current: nil, items: all))
             }
-            return Content(icon: "clock", title: "Nothing scheduled", subtitle: "Follow local time",
-                           next: nextStep(after: now, current: nil, items: all))
+            // Lead with what's next instead of an empty "nothing scheduled".
+            if let next = nextStep(after: now, current: nil, items: all) {
+                let wait = TimeFmt.duration(max(60, next.date.timeIntervalSince(now)))
+                return Content(icon: "clock", title: "Free time", subtitle: "\(next.title) in \(wait)", next: nil)
+            }
+            return Content(icon: "clock", title: "Free time", subtitle: "Follow local time", next: nil)
         }
         let end = runEnd(of: current, in: all)
         var sub = "Until \(TimeFmt.clock(end, trip: plan.trip, relativeTo: now))"
@@ -318,58 +342,28 @@ struct CurrentActionCard: View {
 
 // MARK: - Details
 
+/// Half-screen card for a tapped slot: what it is and what to do. Times are on the timeline;
+/// the evidence behind each rule is for development (see the debug-only rules list in "How this plan works").
 struct BlockDetail: View {
     let block: PlanBlock
-    let plan: Plan
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    Label { Text(block.displayTitle).font(.headline) } icon: { KindIcon(kind: block.kind) }
-                    Text(block.detail)
-                    if let r = block.recommendedMinutes {
-                        Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
-                            .font(.callout)
-                    }
+            VStack(alignment: .leading, spacing: 14) {
+                Label { Text(block.displayTitle).font(.title3.weight(.semibold)) } icon: { KindIcon(kind: block.kind) }
+                Text(block.detail)
+                if let r = block.recommendedMinutes {
+                    Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
-                Section("Time") {
-                    let sz = plan.trip.clockZoneID(at: block.start), ez = plan.trip.clockZoneID(at: block.end)
-                    row("Local", "\(TimeFmt.dayTime(block.start, sz)) – \(TimeFmt.dayTime(block.end, ez))"
-                        + (sz == ez ? " (\(plan.trip.clockCity(at: block.start)))" : " (\(plan.trip.clockCity(at: block.start)) → \(plan.trip.clockCity(at: block.end)))"))
-                    row("Length", TimeFmt.duration(block.span.duration))
-                }
-                if !block.ruleIDs.isEmpty {
-                    Section("Why?") {
-                        ForEach(block.ruleIDs.compactMap(RuleBook.rule), id: \.id) { rule in
-                            DisclosureGroup {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(rule.basis.rawValue).font(.caption.weight(.semibold))
-                                        .foregroundStyle(rule.basis == .sourceSupported ? Color.green : Color.orange)
-                                    Text("Evidence: \(rule.evidenceType)").font(.caption)
-                                    Text("Assumptions: \(rule.assumptions)").font(.caption)
-                                    ForEach(rule.sources, id: \.self) { Text($0).font(.caption2).foregroundStyle(.secondary).textSelection(.enabled) }
-                                    Text("Reviewed \(rule.reviewed)").font(.caption2).foregroundStyle(.secondary)
-                                }
-                            } label: {
-                                VStack(alignment: .leading) {
-                                    Text(rule.title).font(.subheadline.weight(.semibold))
-                                    Text(rule.plainExplanation).font(.footnote)
-                                }
-                            }
-                        }
-                    }
-                }
+                Spacer(minLength: 0)
             }
-            .navigationTitle(block.kind.legendLabel)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }
         }
-    }
-
-    func row(_ k: String, _ v: String) -> some View {
-        HStack(alignment: .top) { Text(k).foregroundStyle(.secondary).frame(width: 60, alignment: .leading); Text(v).font(.callout.monospacedDigit()) }
     }
 }
 
@@ -453,11 +447,13 @@ struct AboutPlan: View {
                 ForEach([BlockKind.prioritizeLight, .lightHelpful, .nap, .reduceLight, .sleep, .caffeineOK, .caffeineAvoid], id: \.self) { k in
                     Label { Text(k.legendLabel).font(.footnote) } icon: { KindIcon(kind: k) }
                 }
-                Text("Blocks are drawn to scale. A window, such as a 3-hour nap window, means a short nap any time within it, not 3 hours of sleep. Coffee OK means permitted, not a cue to keep drinking. Tap any block for exact times and why.")
+                Text("Blocks are drawn to scale. A window, such as a 3-hour nap window, means a short nap any time within it, not 3 hours of sleep. Coffee OK means permitted, not a cue to keep drinking.")
                     .font(.footnote).foregroundStyle(.secondary)
                 Text("The clock on the left shows the local time where you most recently landed. It switches at each landing, marked with the place name.")
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            #if DEBUG
+            // Development only: lets you check which rule made a slot. Hidden in release builds.
             Section("All rules (\(RuleBook.version))") {
                 ForEach(RuleBook.all, id: \.id) { r in
                     VStack(alignment: .leading, spacing: 3) {
@@ -467,6 +463,7 @@ struct AboutPlan: View {
                     }
                 }
             }
+            #endif
             Section("Not included in this version") {
                 Text("Melatonin, adjusting after missed sleep, sleep tracking or wearables, live airline delays, and short trips where staying on home time is better.")
                     .font(.footnote)
