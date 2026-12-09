@@ -42,6 +42,29 @@ final class AppModel {
         itinerary.trips
     }
 
+    /// Every trip in the itinerary, past ones included. Plans are cut from this list, so a trip passing out of
+    /// "upcoming" doesn't change the plan for a trip that follows it.
+    private var allTrips: [Trip] { ItineraryNormalizer.normalize(allImported).trips }
+
+    /// Trips planned together because they follow each other (rule S3), by trip id.
+    var tripChains: [[String]] {
+        guard let prefs = state.preferences else { return [] }
+        return Planner.chains(allTrips, preferences: prefs)
+    }
+
+    /// The trip before and after `trip` in its chain, if it is in a chain of more than one.
+    func chainNeighbours(of trip: Trip) -> (previous: Trip?, next: Trip?) {
+        guard let chain = tripChains.first(where: { $0.contains(trip.id) }), chain.count > 1, let i = chain.firstIndex(of: trip.id) else { return (nil, nil) }
+        let all = allTrips
+        func find(_ id: String) -> Trip? { all.first { $0.id == id } }
+        return (i > 0 ? find(chain[i - 1]) : nil, i + 1 < chain.count ? find(chain[i + 1]) : nil)
+    }
+
+    func select(tripID: String) {
+        guard let trip = allTrips.first(where: { $0.id == tripID }) else { return }
+        select(trip: trip)
+    }
+
     var feedURLConfigured: Bool { Keychain.get("feed.url") != nil }
 
     // MARK: Onboarding & preferences
@@ -135,8 +158,7 @@ final class AppModel {
     /// adjustment is intentionally NOT implemented in v1.
     private func reconcilePlan(announce: Bool) {
         guard let prefs = state.preferences, let tripID = state.selectedTripID else { return }
-        let trips = itinerary.trips
-        guard let trip = trips.first(where: { $0.id == tripID }) else {
+        guard itinerary.trips.contains(where: { $0.id == tripID }) else {
             if state.plan != nil {
                 state.plan = nil
                 notice = "The selected trip is no longer in your itinerary (cancelled or removed). Its plan and reminders were cleared."
@@ -144,11 +166,11 @@ final class AppModel {
             Task { await syncReminders() }
             return
         }
-        if let p = state.plan, p.tripFingerprint == trip.fingerprint, p.preferences == prefs, p.ruleVersion == RuleBook.version { return }
         let hadPlan = state.plan != nil
-        let returnTrip = trips.first { $0.departure > trip.arrival && $0.first.origin == trip.last.destination && $0.last.destination == trip.first.origin }
-        switch Planner().makePlan(trip: trip, preferences: prefs, returnDeparture: returnTrip?.departure) {
+        switch Planner().makePlan(trips: allTrips, tripID: tripID, preferences: prefs) {
         case .plan(let p):
+            // The id covers every trip in the chain, the preferences and the rule version.
+            if let old = state.plan, old.id == p.id, old.ruleVersion == p.ruleVersion { return }
             state.plan = p
             if hadPlan && announce { notice = "Your itinerary or preferences changed, so the plan was regenerated and reminders were replaced." }
         case .unsupported(let reason):

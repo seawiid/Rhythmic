@@ -101,21 +101,28 @@ Branch `feature/plan-polish`. Item 1 shipped separately as v0.3.3 and the remind
    - Once item 1 is done, "Until 14:30" covers the whole joined slot.
 6. [x] Check in the simulator on all four test trips, especially trip 4 (Wed 10 Feb), and note the results in `docs/TEST-TRIPS.md`.
 
-## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review
+## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review · built 2026-12-09, awaiting review
 
 Branch `feature/back-to-back`. This is the biggest gap the comparison found.
 
 Today, each trip is planned as if the user starts fully adjusted. On trip A, A1 and A2 overlap on Mon 7 and Tue 8 Dec and give different advice for the same nights (bed 21:00 vs 22:30). If the estimate is carried through trip A, the user arrives home about 13 h out of step, not 8.
 
 Goals:
-- [ ] Carry the estimated body-clock offset from one trip into the next. The next trip starts from where the last one left the body clock, not from usual sleep.
-- [ ] Choose how far to adjust with the whole chain in view. If the next trip goes back the other way or comes soon, adjust only partly for the current stop, or not at all. CDC: under 2 days, stay on home time. This replaces the "short stay" refusal, which the user hits on many regional trips.
-- [ ] One plan's advice per day where trips overlap. The earlier plan ends where the next begins, and the next trip's prep days follow on from the earlier plan's nights.
-- [ ] Keep the plan limits: at most 2 days before the first flight and 2 days after the last arrival.
-- [ ] Tests built on trip A and a real chain (SIN → ADD → EBB → ADD → WDH → SIN).
-- [ ] The body-clock model stays as it is: fixed average rates (1 h a day east, 1.5 h a day west), with light windows placed around that estimate. It doesn't predict adjustment from the light the user gets.
+- [x] Carry the estimated body-clock offset from one trip into the next. The next trip starts from where the last one left the body clock, not from usual sleep.
+- [x] Choose how far to adjust with the whole chain in view. If the next trip goes back the other way or comes soon, adjust only partly for the current stop, or not at all. CDC: under 2 days, stay on home time. This replaces the "short stay" refusal, which the user hits on many regional trips.
+- [x] One plan's advice per day where trips overlap. The earlier plan ends where the next begins, and the next trip's prep days follow on from the earlier plan's nights.
+- [x] Keep the plan limits: at most 2 days before the first flight and 2 days after the last arrival.
+- [x] Tests built on trip A and a real chain (SIN → ADD → EBB → ADD → WDH → SIN).
+- [x] The body-clock model stays as it is: fixed average rates (1 h a day east, 1.5 h a day west), with light windows placed around that estimate. It doesn't predict adjustment from the light the user gets.
 
 **How to run it:** an Opus session plans it in plan mode and writes the design into `docs/` for the user to approve. Sonnet builds it from that design, and Opus reviews the pull request.
+
+**Spec ready (2026-12-09):** `docs/specs/PHASE-3-BACK-TO-BACK.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec, not from the goals above. Decisions:
+- separate plans that hand off: the earlier plan ends where the next begins, and both are cut from one joint calculation;
+- stops of 2 days or more adjust all the way to local time, and whatever isn't done carries into the next trip (no partial hold-back);
+- stops under 2 days don't try to move the body clock, but stay practical: sleep on local night within the usual limits, caffeine times protect that night, light advice is optional only;
+- test trips: the LA legs of trip A (A2, A3–4) leave the app's test set (engine tests keep them); added are the user's real QR trip SIN ⇄ EBB on its real dates (10–14 Dec 2026) and a made-up SIN → ADD → EBB → ADD → WDH → ADD → SIN chain;
+- trips aren't linked when the next one leaves from somewhere the last one didn't land (a flight is missing, so the body clock is unknown).
 
 ## Phase 4 — Live trip + reminders → v0.5.0 · Sonnet
 
@@ -124,6 +131,7 @@ Branch `feature/live-trip`. This comes after Phase 3, because "which trip is liv
 - [ ] Choose the **live** trip automatically: the one whose plan covers now, otherwise the next upcoming trip that needs a shift. Stop relying on the user tapping a trip.
 - [ ] The NOW card follows the live trip, not the trip the user last tapped.
 - [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes.
+- [ ] After a Phase 3 hand-off, reminders and the NOW card move on to the next trip's plan by themselves. In Phase 3 they stop at the hand-off until the user opens the next plan.
 - [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
 - [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
 

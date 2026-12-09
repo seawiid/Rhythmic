@@ -94,6 +94,13 @@ public struct Plan: Codable, Hashable, Sendable, Identifiable {
     public var strategy: PlanStrategy
     public var blocks: [PlanBlock]
     public var warnings: [PlanWarning]
+    /// Back-to-back trips (rule S3). All optional, so plans saved by older versions still decode.
+    public var previousTripID: String?
+    public var previousTripTitle: String?
+    public var nextTripID: String?
+    public var nextTripTitle: String?
+    /// Estimated body clock vs local time at the start, when carried from an earlier trip (signed: + = local is ahead).
+    public var startMisalignmentHours: Double?
 
     public func blocks(at date: Date) -> [PlanBlock] {
         blocks.filter { $0.span.contains(date) }
