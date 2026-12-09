@@ -117,6 +117,13 @@ Goals:
 
 **How to run it:** an Opus session plans it in plan mode and writes the design into `docs/` for the user to approve. Sonnet builds it from that design, and Opus reviews the pull request.
 
+**Spec ready (2026-12-09):** `docs/specs/PHASE-3-BACK-TO-BACK.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec, not from the goals above. Decisions:
+- separate plans that hand off: the earlier plan ends where the next begins, and both are cut from one joint calculation;
+- stops of 2 days or more adjust all the way to local time, and whatever isn't done carries into the next trip (no partial hold-back);
+- stops under 2 days don't try to move the body clock, but stay practical: sleep on local night within the usual limits, caffeine times protect that night, light advice is optional only;
+- test trips: the LA legs of trip A (A2, A3–4) leave the app's test set (engine tests keep them); added are the user's real QR trip SIN ⇄ EBB on its real dates (10–14 Dec 2026) and a made-up SIN → ADD → EBB → ADD → WDH → ADD → SIN chain;
+- trips aren't linked when the next one leaves from somewhere the last one didn't land (a flight is missing, so the body clock is unknown).
+
 ## Phase 4 — Live trip + reminders → v0.5.0 · Sonnet
 
 Branch `feature/live-trip`. This comes after Phase 3, because "which trip is live" depends on how chained trips are planned.
@@ -124,6 +131,7 @@ Branch `feature/live-trip`. This comes after Phase 3, because "which trip is liv
 - [ ] Choose the **live** trip automatically: the one whose plan covers now, otherwise the next upcoming trip that needs a shift. Stop relying on the user tapping a trip.
 - [ ] The NOW card follows the live trip, not the trip the user last tapped.
 - [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes.
+- [ ] After a Phase 3 hand-off, reminders and the NOW card move on to the next trip's plan by themselves. In Phase 3 they stop at the hand-off until the user opens the next plan.
 - [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
 - [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
 
