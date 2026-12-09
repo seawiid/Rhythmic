@@ -139,16 +139,17 @@ Goals:
   - [x] A tap while a pop-up is still closing waits until it has closed, so the next pop-up no longer shows full screen.
   - [ ] **User:** confirm both on the iPhone (the full-screen case couldn't be reproduced in the simulator).
 
-## Phase 4 — Live trip + reminders → v0.5.0 · Sonnet
+## Phase 4 — Live trip + reminders → v0.5.0 · Sonnet · built 2026-12-09 (awaiting phone test)
 
-Branch `feature/live-trip`. This comes after Phase 3, because "which trip is live" depends on how chained trips are planned.
+Branch `feature/live-trip`. No rule changes (`RuleBook.version` unchanged). This comes after Phase 3, because "which trip is live" depends on how chained trips are planned.
 
-- [ ] Choose the **live** trip automatically: the one whose plan covers now, otherwise the next upcoming trip that needs a shift. Stop relying on the user tapping a trip.
-- [ ] The NOW card follows the live trip, not the trip the user last tapped.
-- [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes. *Partly there: a refresh that changes the plan already replaces its reminders (and TripIt refreshes on open since v0.4.1); what's missing is choosing the live trip.*
-- [x] After a Phase 3 hand-off, reminders and the NOW card move on to the next trip's plan by themselves. *Done in v0.4.1: reminders cover the following plans, and the app switches plans when it comes to the foreground.*
-- [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
-- [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
+- [x] Choose the **live** trip automatically (`LiveTrip.choose` in `RhythmicCore`): the plan whose horizon covers now (if two do, the trip that departs first), otherwise the next upcoming plan. Only trips that need a shift count, plus trips inside a chain. Cancelled or unplannable trips are skipped.
+- [x] The plan on screen follows the live trip whenever it changes (including at a hand-off). The user can still open another trip from Trips; it stays open until the live trip changes. "Stop plan" is gone, because the live trip comes back on its own; the bell turns reminders off.
+- [x] The NOW card follows the live trip, not the trip the user last tapped. When another trip is open below it, the card says "NOW · <route>" and has an "Open this plan" button. Trips marks the live trip "Live · plan active".
+- [x] Reminders are queued for the live trip and the plans that carry on from it (`LiveTrip.following`), and queued again whenever the live trip or the plan changes, on launch and on each return to the foreground. While the app is open, the live trip is re-chosen as soon as the live plan ends or the next one starts.
+- [x] After a Phase 3 hand-off, reminders and the NOW card move on to the next trip's plan by themselves.
+- [x] Tests for choosing the live trip and for which reminders get scheduled, in `RhythmicCore` (`LiveTripTests`), because the app target has no test target. They include three sleep profiles. The iOS scheduling itself (`NotificationScheduler`) is still untested.
+- [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates, the live trip moving on at a hand-off).
 
 ## Phase 5 — Optional melatonin → v0.6.0 · Opus evidence + spec, Sonnet build
 

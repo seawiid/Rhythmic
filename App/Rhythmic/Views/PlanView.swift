@@ -73,6 +73,7 @@ struct ReminderBell: View {
 }
 
 struct PlanView: View {
+    @Environment(AppModel.self) private var model
     let plan: Plan
     @State private var clock = Date()
     @State private var selectedDay = 0
@@ -120,7 +121,7 @@ struct PlanView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        CurrentActionCard(plan: plan, now: clock)
+                        CurrentActionCard(plan: model.livePlan ?? plan, now: clock, viewedTripID: plan.tripID)
                             .padding(.top, 8)
                             .id("top")
                         // Only critical warnings take space here; the rest are in the plan's details.
@@ -162,7 +163,7 @@ struct PlanView: View {
             }
         }
         .background(Palette.background)
-        .onReceive(tick) { clock = $0 }
+        .onReceive(tick) { clock = $0; model.refreshLiveIfNeeded(now: $0) }
         .sheet(item: $detail, onDismiss: {
             detailShowing = false
             if let next = pendingDetail { pendingDetail = nil; Task { @MainActor in open(next) } }
@@ -277,8 +278,11 @@ struct DaySelector: View {
 /// shows plan times only (never the current clock time or location).
 struct CurrentActionCard: View {
     @Environment(AppModel.self) private var model
+    /// The live trip's plan, not necessarily the plan open below the card.
     let plan: Plan
     let now: Date
+    /// The trip open on screen: when it isn't the live trip, the card says which trip it is about.
+    var viewedTripID: String?
 
     struct Step { var title: String; var icon: String; var date: Date }
 
@@ -292,10 +296,16 @@ struct CurrentActionCard: View {
                 .padding(.top, 14)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text("NOW").font(.system(size: 10, weight: .semibold)).kerning(1).foregroundStyle(Palette.secondary)
+                Text(viewedTripID != nil && viewedTripID != plan.tripID ? "NOW · \(plan.trip.title)" : "NOW")
+                    .font(.system(size: 10, weight: .semibold)).kerning(1).foregroundStyle(Palette.secondary)
                 Text(content.title).font(.headline.weight(.medium)).foregroundStyle(Palette.ink)
                 if let sub = content.subtitle {
                     Text(sub).font(.caption).foregroundStyle(Palette.secondary)
+                }
+                if let viewed = viewedTripID, viewed != plan.tripID {
+                    Button("Open this plan") { model.select(tripID: plan.tripID) }
+                        .font(.caption.weight(.semibold)).foregroundStyle(Palette.accent)
+                        .padding(.top, 6)
                 }
                 if now >= plan.horizon.end, let nextID = plan.nextTripID {
                     Button("Go to next plan") { model.select(tripID: nextID) }

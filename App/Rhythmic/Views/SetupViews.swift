@@ -273,10 +273,8 @@ struct TripsView: View {
             .listRowBackground(Palette.surface)
             .swipeActions {
                 if hasManual(trip) { Button("Delete", role: .destructive) { model.removeManualFlights(in: trip) } }
-                if selected { Button("Stop plan") { model.clearPlan() }.tint(.orange) }
             }
             .contextMenu {
-                if selected { Button("Stop using this plan", systemImage: "xmark.circle") { model.clearPlan() } }
                 if hasManual(trip) { Button("Delete added flights", systemImage: "trash", role: .destructive) { model.removeManualFlights(in: trip) } }
             }
     }
@@ -288,7 +286,9 @@ struct TripsView: View {
             let h = trip.zoneChangeHours
             return h == 0 ? "Same time zone · no shift needed" : "\(h > 0 ? "+" : "−")\(abs(h).formatted()) h · no shift needed"
         }
+        let live = model.livePlan?.tripID == trip.id
         guard selected, let plan = model.plan, plan.tripID == trip.id else {
+            if live { return "Live · reminders follow this plan" }
             let (previous, next) = model.chainNeighbours(of: trip)
             if let previous { return "View plan · follows on from \(previous.cityTitle)" }
             if let next { return "View plan · continues into \(next.cityTitle)" }
@@ -297,8 +297,10 @@ struct TripsView: View {
         let now = Date()
         if now < plan.horizon.start {
             let days = Calendar.current.dateComponents([.day], from: now, to: plan.horizon.start).day ?? 0
-            return days <= 0 ? "Plan starts today" : "Plan starts in \(days) day\(days == 1 ? "" : "s")"
+            let text = days <= 0 ? "Plan starts today" : "Plan starts in \(days) day\(days == 1 ? "" : "s")"
+            return live ? "Live · next up · \(text.lowercased())" : text
         }
+        if live { return "Live · plan active" }
         return now < plan.horizon.end ? "Plan active" : "Plan ended"
     }
 
