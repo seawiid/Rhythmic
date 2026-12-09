@@ -44,7 +44,8 @@ struct RestFirstTests {
         let lon = "Europe/London"
         let s = sleeps(p).first { $0.segmentID == "101" }!
         #expect(span(s, lon) == "2026-12-05 18:00 – 00:00" && s.ruleIDs.contains("Z6"))
-        #expect(p.blocks.contains { $0.kind == .prioritizeLight && $0.segmentID == "101" && $0.end <= s.start })
+        let flight = Self.london.segments.first { $0.id == "101" }!
+        #expect(p.blocks.contains { $0.kind == .prioritizeLight && $0.span.overlaps(TimeSpan(flight.departure, flight.arrival)) && $0.end <= s.start })
     }
 
     @Test("Flight day: up no more than 1 h before your usual wake")
@@ -71,11 +72,15 @@ struct RestFirstTests {
         }
     }
 
-    @Test("Light that runs past landing is split into in-flight and ground blocks")
-    func lightSplitAtLanding() {
+    @Test("Light that runs past landing stays one slot (rules-2026.12.3): no cut at takeoff or landing")
+    func lightNotSplitAtLanding() {
         for t in [Self.london, Self.laHome, Self.honolulu] {
-            for b in plan(t, Self.prefs).blocks where b.kind.lane == .light {
-                for s in t.segments { #expect(!b.span.contains(s.arrival) || b.start == s.arrival) }
+            let p = plan(t, Self.prefs)
+            for k in [BlockKind.prioritizeLight, .lightHelpful, .reduceLight] {
+                let bs = p.blocks.filter { $0.kind == k }
+                for s in t.segments {
+                    #expect(!bs.contains { $0.end == s.arrival } || !bs.contains { $0.start == s.arrival }, "\(k) is cut at the landing of \(s.id)")
+                }
             }
         }
     }

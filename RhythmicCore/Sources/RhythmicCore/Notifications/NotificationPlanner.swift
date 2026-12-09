@@ -64,7 +64,7 @@ public struct NotificationPlanner: Sendable {
             previous = b
             if continues { continue }
             if b.kind == .prioritizeLight {
-                let title = b.title == "Get daylight" ? "Time for daylight" : (b.segmentID != nil ? "Seek light now" : "Time for bright light")
+                let title = b.title == "Get daylight" ? "Time for daylight" : b.title == "Get light" ? "Time for light" : (b.segmentID != nil ? "Seek light now" : "Time for bright light")
                 raw.append(Raw(date: b.start, priority: 1, title: title, body: "Window open \(until(b.end, from: b.start)). Aim for 30–60 min.", isSleepEdge: false))
             } else {
                 raw.append(Raw(date: b.start, priority: 1, title: "Keep lights low now",
