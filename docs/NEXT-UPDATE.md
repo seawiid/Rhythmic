@@ -69,13 +69,13 @@ Branch `feature/ui-cleanup`. No rule changes. This can run alongside Phase 1.
   - Drop `homeZoneID` from `Preferences`. Saved preferences must still decode.
 - [ ] Note any other UI bugs found on the phone here.
 
-## Phase 2B — Plan screen polish → v0.3.3 · Sonnet
+## Phase 2B — Plan screen polish → v0.3.4 · Sonnet
 
-Branch `feature/plan-polish`. Added 2026-11-30 from the user's phone testing. Do it **after Phase 2**, because both change `PlanView.swift` (Phase 2 removes the "Home" row from the pop-up, and this phase rewrites the pop-up).
+Branch `feature/plan-polish`. Item 1 shipped separately as v0.3.3, so this phase is now v0.3.4. Added 2026-11-30 from the user's phone testing. Do it **after Phase 2**, because both change `PlanView.swift` (Phase 2 removes the "Home" row from the pop-up, and this phase rewrites the pop-up).
 
 **Defaults marked *(default)* weren't confirmed by the user. Ask them before building.**
 
-1. [ ] **Merge back-to-back slots of the same kind.** Two or three "Light helpful", "Seek light" or "Keep light low" slots in a row should show as one slot. Example: test trip 4, SIN → NRT → HNL on Wed 10 Feb.
+1. [x] **Merge back-to-back slots of the same kind.** *Done early as its own fix, v0.3.3 (rules-2026.12.3), after phone testing showed it on A2.* Two or three "Light helpful", "Seek light" or "Keep light low" slots in a row should show as one slot. Example: test trip 4, SIN → NRT → HNL on Wed 10 Feb.
    - Why it happens: `Planner` cuts light spans at every takeoff and landing (`splitAtFlights`), and cuts light spans again at sunrise and sunset (`Solar.splitByDaylight` in `lightBlocks`). "Get daylight" and "Bright light" are both `.prioritizeLight`, so they should join too.
    - Fix it in the engine, not just on screen. Then the timeline, the NOW card and reminders all agree, and you get one reminder, not one per piece. After the blocks are built, join neighbouring blocks of the same `kind` whose times touch.
    - A joined block needs one short note that covers every case. For example: "Get as much light as you can: outside if it's light, bright indoor light if it's dark, the window shade and reading light on a plane. A phone screen isn't enough."

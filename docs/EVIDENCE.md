@@ -1,4 +1,4 @@
-# Evidence → rules (rule version `rules-2026.12.2`)
+# Evidence → rules (rule version `rules-2026.12.3`)
 
 Source of truth in code: `RhythmicCore/Sources/RhythmicCore/Planning/RuleBook.swift` (text + metadata) and `RuleParameters` (numbers). Changing any number requires bumping `RuleBook.version`. Every plan stores the rule version it was generated with.
 

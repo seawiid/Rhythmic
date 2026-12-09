@@ -32,7 +32,7 @@ public struct Planner: Sendable {
 
 // MARK: - Builder
 
-private struct Builder {
+struct Builder {
     let trip: Trip
     let prefs: Preferences
     let params: RuleParameters
@@ -390,6 +390,7 @@ private struct Builder {
             var x = blk; x.start = c.start; x.end = c.end; return x
         }
         blocks.sort { ($0.start, $0.kind.rawValue, $0.end) < ($1.start, $1.kind.rawValue, $1.end) }
+        blocks = Self.joinTouchingLight(blocks)
 
         var strat = strategy
         strat.estimatedResidualAtEndHours = (residual(at: horizon.end) * 10).rounded() / 10
@@ -400,6 +401,50 @@ private struct Builder {
         let id = Self.planID(trip: trip, prefs: prefs)
         return Plan(id: id, ruleVersion: RuleBook.version, tripID: trip.id, tripFingerprint: trip.fingerprint,
                     preferences: prefs, trip: trip, horizon: horizon, strategy: strat, blocks: blocks, warnings: b.warnings)
+    }
+
+    // MARK: Joining light slots
+
+    /// Light advice is cut at takeoff, landing, sunrise and sunset so each piece can carry the right
+    /// text. To the traveller that is one slot, so neighbouring light blocks of the same kind whose
+    /// times touch are joined into one. Different kinds stay apart.
+    static func joinTouchingLight(_ sorted: [PlanBlock]) -> [PlanBlock] {
+        let joinable: Set<BlockKind> = [.prioritizeLight, .lightHelpful, .reduceLight]
+        var out: [PlanBlock] = []
+        var runs: [BlockKind: Int] = [:]   // index in `out` of the open run for each kind
+        for blk in sorted {
+            guard joinable.contains(blk.kind) else { out.append(blk); continue }
+            if let i = runs[blk.kind], abs(out[i].end.timeIntervalSince(blk.start)) < 1 {
+                out[i] = merge(out[i], blk)
+            } else {
+                runs[blk.kind] = out.count
+                out.append(blk)
+            }
+        }
+        return out
+    }
+
+    private static func merge(_ a: PlanBlock, _ b: PlanBlock) -> PlanBlock {
+        var m = a
+        m.end = max(a.end, b.end)
+        m.ruleIDs = a.ruleIDs + b.ruleIDs.filter { !a.ruleIDs.contains($0) }
+        m.isOptional = a.isOptional && b.isOptional
+        if a.segmentID != b.segmentID { m.segmentID = nil }
+        if a.recommendedMinutes != b.recommendedMinutes { m.recommendedMinutes = a.recommendedMinutes ?? b.recommendedMinutes }
+        if a.title != b.title || a.detail != b.detail {
+            switch a.kind {
+            case .prioritizeLight:
+                m.title = "Get light"
+                m.detail = "Get as much light as you can: outside if it's light, bright indoor light if it's dark, and the window shade and reading light on a plane. A phone screen isn't enough."
+            case .lightHelpful:
+                m.title = "Light helpful"
+                m.detail = "Light helps now, but it's optional: daylight if it's up, ordinary bright indoor light otherwise, and the window shade and reading light on a plane."
+            default:
+                m.title = "Keep light low"
+                m.detail = "Dim the lights and slow down. Outdoors, sunglasses help, but not while driving. On a plane, put the window shade down, use an eye mask and keep screens dim."
+            }
+        }
+        return m
     }
 
     func block(_ kind: BlockKind, _ span: TimeSpan, title: String, detail: String, minutes: ClosedRange<Int>? = nil,

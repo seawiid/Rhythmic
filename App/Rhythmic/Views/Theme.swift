@@ -142,6 +142,7 @@ extension PlanBlock {
             case "Get daylight": return recommendedMinutes.map { "\($0.lowerBound)–\($0.upperBound) min outdoors" } ?? "Outdoors"
             case "Bright light": return "Bright indoor light"
             case "Seek light": return "Shade open, reading light on"
+            case "Get light": return recommendedMinutes.map { "\($0.lowerBound)–\($0.upperBound) min, any time in the window" }
             default: return nil
             }
         case .nap: return recommendedMinutes.map { "\($0.lowerBound)–\($0.upperBound) min, if you need it" }

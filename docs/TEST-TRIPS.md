@@ -55,3 +55,5 @@ Use the same usual sleep times in every app (Rhythmic: You → Sleep). For each 
 rules-2026.12.1: Keep light low 6 h; rest before landing on A1. Checked in the engine tests and in the iPhone 17 Pro Max simulator (A1 prep days, A1 rest and its "Why?" sheet, B Mon 8 evening, You screen without the flight-sleep toggle).
 
 rules-2026.12.2: westward plane sleep starts 1 h before the estimated low point and ends by 2 h after the estimated body-clock wake, both from the traveller's own usual sleep. A1 plane sleep 02:00–08:00 SGT (was 03:00–10:00), with a wind-down 01:00–02:00 on the flight (L3 now applies before flight sleep too). Checked in the engine tests for six different usual sleep times and in the iPhone 17 Pro Max simulator (A1 Sun 6, the sleep and wind-down sheets).
+
+rules-2026.12.3: touching light blocks of the same kind are joined into one slot (cut points at takeoff, landing, sunrise and sunset no longer show). A2 Thu 10 Dec now has one "Light helpful", one "Prioritize light" and one "Keep light low". Checked in the engine tests (all test trips and four sleep profiles) and in the iPhone 17 Pro Max simulator (A2 Thu 10).
