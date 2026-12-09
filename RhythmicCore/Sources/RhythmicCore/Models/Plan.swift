@@ -9,12 +9,13 @@ public enum BlockKind: String, Codable, Sendable, CaseIterable {
     case caffeineOK       // caffeine permitted window (not "drink continuously")
     case caffeineAvoid    // crossed-out
     case flight           // context, not a recommendation
+    case melatonin        // timing advice, only when the traveller opted in (M1)
 
     public var lane: Lane {
         switch self {
         case .sleep, .nap: .sleep
         case .prioritizeLight, .lightHelpful, .reduceLight: .light
-        case .caffeineOK, .caffeineAvoid: .caffeine
+        case .caffeineOK, .caffeineAvoid, .melatonin: .caffeine
         case .flight: .context
         }
     }

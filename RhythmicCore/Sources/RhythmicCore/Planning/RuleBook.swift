@@ -23,7 +23,7 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.5"
+    public static let version = "rules-2026.12.6"
     static let reviewed = "2026-12-09"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
@@ -215,6 +215,12 @@ public struct RuleParameters: Sendable {
 
     // rules-2026.12.4 (S3): the estimate counts as settled to a zone within this many hours.
     public var settledThresholdHours = 0.5
+
+    // rules-2026.12.6 (M1, M3): optional melatonin.
+    public var melatoninLeadMinutes = 30.0 // rules-2026.12.6 (M1)
+    public var melatoninAfternoonHoursBeforeBodyBed = 4.5 // M3
+    public var melatoninEarliestLocalMinutes = 12.0 * 60 // M3: never before midday
+    public var melatoninAfternoonMarginMinutes = 30.0 // M3: otherwise keep the bedtime dose
 
     public static let current = RuleParameters()
 }
