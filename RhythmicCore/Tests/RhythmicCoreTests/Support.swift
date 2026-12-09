@@ -31,19 +31,19 @@ enum Scenarios {
 
     /// Honolulu → Tokyo crosses the date line westbound (Tokyo is 19 h ahead = 5 h "behind, next day").
     static let dateLine: (Trip, Preferences) = {
-        var p = Preferences.demo; p.homeZoneID = "Pacific/Honolulu"
+        let p = Preferences.demo
         return (Trip(id: "hnl-nrt", segments: [seg("hnl-nrt", "HNL", "NRT", dep: .init(2026, 6, 10, 13, 0), arr: .init(2026, 6, 11, 17, 0))]), p)
     }()
 
     /// New York → London departing the day after US DST ends (prep nights span 1 Nov 2026 fall-back).
     static let dst: (Trip, Preferences) = {
-        var p = Preferences.demo; p.homeZoneID = "America/New_York"; p.preTravelShift = .standard
+        var p = Preferences.demo; p.preTravelShift = .standard
         return (Trip(id: "jfk-lhr", segments: [seg("jfk-lhr", "JFK", "LHR", dep: .init(2026, 11, 2, 19, 0), arr: .init(2026, 11, 3, 7, 0))]), p)
     }()
 
     /// London → Kathmandu (+5:45 fractional offset).
     static let fractional: (Trip, Preferences) = {
-        var p = Preferences.demo; p.homeZoneID = "Europe/London"
+        let p = Preferences.demo
         return (Trip(id: "lhr-ktm", segments: [
             seg("lhr-del", "LHR", "DEL", dep: .init(2026, 11, 10, 21, 0), arr: .init(2026, 11, 11, 10, 30)),
             seg("del-ktm", "DEL", "KTM", dep: .init(2026, 11, 11, 13, 0), arr: .init(2026, 11, 11, 14, 45)),
@@ -52,14 +52,14 @@ enum Scenarios {
 
     /// Very large eastward change (New York → Singapore, Δ = +13 → treated as 11 h).
     static let large: (Trip, Preferences) = {
-        var p = Preferences.demo; p.homeZoneID = "America/New_York"; p.caffeineSensitive = true
+        var p = Preferences.demo; p.caffeineSensitive = true
         return (Trip(id: "jfk-sin", segments: [seg("jfk-sin", "JFK", "SIN", dep: .init(2026, 12, 1, 22, 0), arr: .init(2026, 12, 3, 5, 30))]), p)
     }()
 
     /// Afternoon long-haul whose duration overlaps destination night — the case where a reference
     /// app scheduled most sleep on an afternoon flight.
     static let afternoonLongHaul: (Trip, Preferences) = {
-        var p = Preferences.demo; p.homeZoneID = "Africa/Johannesburg"
+        let p = Preferences.demo
         return (Trip(id: "jnb-sin", segments: [seg("jnb-sin", "JNB", "SIN", dep: .init(2026, 11, 23, 13, 0), arr: .init(2026, 11, 24, 6, 0))]), p)
     }()
 

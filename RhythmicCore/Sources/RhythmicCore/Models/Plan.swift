@@ -105,7 +105,6 @@ public struct Plan: Codable, Hashable, Sendable, Identifiable {
         return .destination
     }
 
-    public var homeZoneID: String { preferences.homeZoneID }
 }
 
 public enum PlanResult: Sendable {

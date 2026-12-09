@@ -20,21 +20,20 @@ public enum PreTravelShift: String, Codable, Sendable, CaseIterable {
 }
 
 /// User inputs that personalise the *initial* plan. No logging, no check-ins.
+/// Saved data from older versions may still hold `homeZoneID` / `showHomeTime`; decoding ignores them.
 public struct Preferences: Codable, Hashable, Sendable {
-    public var homeZoneID: String
     public var bedtime: ClockTime
     public var wakeTime: ClockTime
     public var caffeine: CaffeineHabit
     public var caffeineSensitive: Bool
     public var preTravelShift: PreTravelShift
-    public var showHomeTime: Bool
 
-    public init(homeZoneID: String, bedtime: ClockTime, wakeTime: ClockTime,
+    public init(bedtime: ClockTime, wakeTime: ClockTime,
                 caffeine: CaffeineHabit = .regular,
-                caffeineSensitive: Bool = false, preTravelShift: PreTravelShift = .gentle, showHomeTime: Bool = true) {
-        self.homeZoneID = homeZoneID; self.bedtime = bedtime; self.wakeTime = wakeTime
+                caffeineSensitive: Bool = false, preTravelShift: PreTravelShift = .gentle) {
+        self.bedtime = bedtime; self.wakeTime = wakeTime
         self.caffeine = caffeine; self.caffeineSensitive = caffeineSensitive
-        self.preTravelShift = preTravelShift; self.showHomeTime = showHomeTime
+        self.preTravelShift = preTravelShift
     }
 
     /// Habitual sleep opportunity in hours (handles bedtimes after midnight).
@@ -45,7 +44,7 @@ public struct Preferences: Codable, Hashable, Sendable {
 
     /// Demo profile from the product brief — NOT a default for other users.
     public static let demo = Preferences(
-        homeZoneID: "Africa/Windhoek", bedtime: ClockTime(22, 0), wakeTime: ClockTime(5, 0),
+        bedtime: ClockTime(22, 0), wakeTime: ClockTime(5, 0),
         caffeine: .regular, caffeineSensitive: false,
-        preTravelShift: .gentle, showHomeTime: true)
+        preTravelShift: .gentle)
 }

@@ -7,8 +7,10 @@ struct OnboardingView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             Spacer()
-            Image(systemName: "moon.and.sun").font(.system(size: 48)).foregroundStyle(.tint)
-            Text("Rhythmic").font(.largeTitle.bold())
+            Image("BrandMark").resizable().scaledToFit().frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityHidden(true)
+            Wordmark()
             Text("Your plan offers research-informed suggestions for managing jet lag, based on your itinerary and usual sleep habits. It does not measure your body clock, provide medical advice, or guarantee results. Follow it where practical and prioritise adequate rest.")
                 .font(.body)
             Spacer()
@@ -27,7 +29,7 @@ struct PreferencesView: View {
     var isOnboarding = false
     @AppStorage(AppearanceMode.storageKey) private var appearance: AppearanceMode = .system
 
-    @State private var p: Preferences = .init(homeZoneID: TimeZone.current.identifier, bedtime: ClockTime(23), wakeTime: ClockTime(7))
+    @State private var p: Preferences = .init(bedtime: ClockTime(23), wakeTime: ClockTime(7))
     @State private var loaded = false
 
     var hasChanges: Bool { isOnboarding || model.preferences != p }
@@ -38,10 +40,6 @@ struct PreferencesView: View {
             Section {
                 DatePicker("Bedtime", selection: clock(\.bedtime), displayedComponents: .hourAndMinute)
                 DatePicker("Wake time", selection: clock(\.wakeTime), displayedComponents: .hourAndMinute)
-                Picker("Home time zone", selection: $p.homeZoneID) {
-                    ForEach(TimeZone.knownTimeZoneIdentifiers.sorted(), id: \.self) { Text($0.replacingOccurrences(of: "_", with: " ")).tag($0) }
-                }
-                .pickerStyle(.navigationLink)
             } header: { Text("Usual sleep") } footer: {
                 Text(valid ? "Your plan starts from these times. They're an estimate of your body clock, not a measurement."
                            : "Choose a usual sleep length between 4 and 12 hours.")
@@ -67,12 +65,6 @@ struct PreferencesView: View {
                 }
             } header: { Text("Caffeine") } footer: {
                 Text("No tracking. The plan just shows when caffeine is fine and when to stop. It never suggests starting.")
-            }
-
-            Section {
-                Toggle("Show home time in details", isOn: $p.showHomeTime)
-            } header: { Text("Times") } footer: {
-                Text("Adds your home time when you tap a block or flight.")
             }
 
             if !isOnboarding {

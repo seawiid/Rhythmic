@@ -150,14 +150,14 @@ struct PlannerBehaviourTests {
         let flight = trip.segments[0]
         let p = plan(trip, prefs)
         for s in p.blocks where s.kind == .sleep && s.segmentID == flight.id {
-            let h = Calendar.current.dateComponents(in: TimeZone(identifier: prefs.homeZoneID)!, from: s.start).hour!
+            let h = Calendar.current.dateComponents(in: TimeZone(identifier: trip.originZoneID)!, from: s.start).hour!
             #expect(h >= 19 || h < 6, "flight sleep starts at \(h):00 home time")
         }
     }
 
     @Test("Small time change: local-time plan, no circadian light instructions")
     func smallChange() {
-        var p = Preferences.demo; p.homeZoneID = "Africa/Johannesburg"
+        let p = Preferences.demo
         let trip = Trip(id: "jnb-nbo", segments: [seg("jnb-nbo", "JNB", "NBO", dep: .init(2026, 11, 23, 10, 0), arr: .init(2026, 11, 23, 15, 0))])
         let pl = plan(trip, p)
         #expect(pl.strategy.direction == .none)

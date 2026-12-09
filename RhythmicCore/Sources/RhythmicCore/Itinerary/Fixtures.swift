@@ -34,10 +34,6 @@ public enum Fixtures {
                       sources: [sample]),
     ])
 
-    /// Preferences for the westward test: same habits, home in Singapore.
-    public static let singaporeHomePrefs: Preferences = {
-        var p = Preferences.demo
-        p.homeZoneID = "Asia/Singapore"
-        return p
-    }()
+    /// Preferences for the westward test: the demo habits.
+    public static let singaporeHomePrefs: Preferences = .demo
 }

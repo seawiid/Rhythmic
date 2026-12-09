@@ -58,10 +58,11 @@ Branch `feature/rules-tune-up`. A single new rules version (`rules-2026.12.1`) c
 
 Branch `feature/ui-cleanup`. No rule changes. This can run alongside Phase 1.
 
-- [ ] Onboarding still shows the old plain "Rhythmic" title and moon icon; use `Wordmark` and the R° mark.
-- [ ] Trip A3 shows "Sleep at 02:20" under both Sat 12 and Sun 13 with no time zone named. Show which clock it means.
-- [ ] Trip A2 Wed 9: the coffee window ends ~16:30 London and "No caffeine" starts ~19:00 London, with nothing in between. Find out why first. If it's a planner bug, not a display one, report back before changing rules.
-- [ ] **Remove "home time zone".** Planning already follows the departure airport's zone (`Planner` uses `trip.originZoneID`).
+- [x] Onboarding still shows the old plain "Rhythmic" title and moon icon; use `Wordmark` and the R° mark.
+- [x] Trip A3 shows "Sleep at 02:20" under both Sat 12 and Sun 13 with no time zone named. Show which clock it means. (Now "Sleep at 02:20 Singapore time".)
+- [x] Trip A2 Wed 9: the coffee window ends ~16:30 London and "No caffeine" starts ~19:00 London, with nothing in between. Find out why first. If it's a planner bug, not a display one, report back before changing rules.
+  - **Finding (not a bug, no change made):** rule K2 removes "Caffeine OK" from 1 h before an optional nap until the nap ends. The nap (17:40–20:40 London) sits before the 21:00 cutoff, so nothing shows from 16:40 to 21:00. The gap is the hour before the nap plus the nap. Whether to show "No caffeine" there is a rules-output decision for the user.
+- [x] **Remove "home time zone".** Planning already follows the departure airport's zone (`Planner` uses `trip.originZoneID`).
   - `SetupViews.swift`: the "Home time zone" picker (`Preferences.homeZoneID`) and the "Show home time in details" toggle (`showHomeTime`).
   - `PlanView.swift`: the "Home" rows in the block and flight detail sheets.
   - `Planner.makePlan`'s short-stay check matches a "return trip" by origin and destination. Keep that working without a home zone.
