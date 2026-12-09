@@ -411,6 +411,15 @@ struct BlockDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(block.detail)
                         .font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                    if block.kind == .melatonin {
+                        DisclosureGroup("Cautions") {
+                            Text(MelatoninCaution.text)
+                                .font(.callout).foregroundStyle(Palette.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 6)
+                        }
+                        .font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
+                    }
                     if let r = block.recommendedMinutes {
                         Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
                             .font(.callout.weight(.medium)).foregroundStyle(Palette.secondary)
@@ -485,6 +494,8 @@ struct FlightEventDetail: View {
 
 struct AboutPlan: View {
     var plan: Plan?
+    private var usesMelatonin: Bool { plan?.preferences.usesMelatonin ?? false }
+    private var afternoonDose: Bool { usesMelatonin && (plan?.preferences.melatoninAfternoonDose ?? false) }
 
     var body: some View {
         List {
@@ -502,8 +513,16 @@ struct AboutPlan: View {
                     ForEach(plan.warnings, id: \.self) { Text($0.message).font(.footnote) }
                 }
             }
+            if usesMelatonin {
+                Section("Melatonin") {
+                    Text("Melatonin: 30 minutes before bed on the nights after you land, while your body clock catches up.").font(.footnote)
+                    if afternoonDose {
+                        Text("Afternoon dose (test): on days your body clock is moving earlier, one 0.5 mg dose about 4½ hours before your body clock's bedtime instead.").font(.footnote)
+                    }
+                }
+            }
             Section("Reading the timeline") {
-                ForEach([BlockKind.prioritizeLight, .lightHelpful, .nap, .reduceLight, .sleep, .caffeineOK, .caffeineAvoid], id: \.self) { k in
+                ForEach([BlockKind.prioritizeLight, .lightHelpful, .nap, .reduceLight, .sleep, .caffeineOK, .caffeineAvoid] + (usesMelatonin ? [.melatonin] : []), id: \.self) { k in
                     Label { Text(k.legendLabel).font(.footnote) } icon: { KindIcon(kind: k) }
                 }
                 Text("Blocks are drawn to scale. A window, such as a 3-hour nap window, means a short nap any time within it, not 3 hours of sleep. Coffee OK means permitted, not a cue to keep drinking.")
@@ -524,7 +543,7 @@ struct AboutPlan: View {
             }
             #endif
             Section("Not included in this version") {
-                Text("Melatonin, adjusting after missed sleep, sleep tracking or wearables, and live airline delays.")
+                Text("Adjusting after missed sleep, sleep tracking or wearables, and live airline delays.")
                     .font(.footnote)
             }
         }
