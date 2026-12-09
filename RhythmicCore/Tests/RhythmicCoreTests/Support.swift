@@ -78,3 +78,24 @@ enum Scenarios {
         ("noCaffeine", noCaffeine.0, noCaffeine.1),
     ]
 }
+
+/// Test trips used by the app (docs/TEST-TRIPS.md) and by the chain tests. Times are local at each airport.
+enum TestTripsData {
+    static func leg(_ id: String, _ o: String, _ d: String,
+                    _ dep: (Int, Int, Int, Int, Int), _ arr: (Int, Int, Int, Int, Int)) -> FlightSegment {
+        seg(id, o, d, dep: .init(dep.0, dep.1, dep.2, dep.3, dep.4), arr: .init(arr.0, arr.1, arr.2, arr.3, arr.4))
+    }
+
+    // Trip A: SIN → LHR → LAX → SIN (a nobody-flew test trip).
+    static let a1 = Trip(id: "a1", segments: [leg("a1", "SIN", "LHR", (2026, 12, 5, 23, 25), (2026, 12, 6, 5, 55))])
+    static let a2 = Trip(id: "a2", segments: [leg("a2", "LHR", "LAX", (2026, 12, 9, 10, 5), (2026, 12, 9, 13, 25))])
+    static let a3 = Trip(id: "a3", segments: [
+        leg("a3-1", "LAX", "NRT", (2026, 12, 12, 12, 45), (2026, 12, 13, 17, 40)),
+        leg("a3-2", "NRT", "SIN", (2026, 12, 13, 18, 50), (2026, 12, 14, 1, 20)),
+    ])
+    // Trip B: east across the date line.
+    static let b = Trip(id: "b", segments: [
+        leg("b1", "SIN", "NRT", (2027, 2, 10, 8, 15), (2027, 2, 10, 16, 0)),
+        leg("b2", "NRT", "HNL", (2027, 2, 10, 21, 20), (2027, 2, 10, 9, 15)),
+    ])
+}
