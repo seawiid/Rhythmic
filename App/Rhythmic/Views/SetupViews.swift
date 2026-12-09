@@ -257,7 +257,7 @@ struct TripsView: View {
     /// Trips that need a body-clock shift, plus the trip whose plan is in use.
     var mainTrips: [Trip] { model.upcomingTrips.filter { isMain($0) } }
     func isMain(_ trip: Trip) -> Bool {
-        trip.needsShift || model.state.selectedTripID == trip.id || model.isChained(trip)
+        trip.needsShift || model.state.selectedTripID == trip.id
     }
     /// Within ±3 h of the departure zone: tucked into a collapsed section.
     var quietTrips: [Trip] { model.upcomingTrips.filter { !isMain($0) } }
@@ -284,7 +284,7 @@ struct TripsView: View {
     func hasManual(_ trip: Trip) -> Bool { trip.segments.contains { $0.sources.contains { $0.kind == .manual } } }
 
     func status(_ trip: Trip, selected: Bool) -> String {
-        if !isMain(trip) || (!trip.needsShift && !model.isChained(trip) && (!selected || model.plan == nil)) {
+        if !trip.needsShift, !selected || model.plan == nil {
             let h = trip.zoneChangeHours
             return h == 0 ? "Same time zone · no shift needed" : "\(h > 0 ? "+" : "−")\(abs(h).formatted()) h · no shift needed"
         }

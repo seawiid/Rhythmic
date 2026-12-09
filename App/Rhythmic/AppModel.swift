@@ -60,8 +60,6 @@ final class AppModel {
         return (i > 0 ? find(chain[i - 1]) : nil, i + 1 < chain.count ? find(chain[i + 1]) : nil)
     }
 
-    func isChained(_ trip: Trip) -> Bool { tripChains.contains { $0.count > 1 && $0.contains(trip.id) } }
-
     func select(tripID: String) {
         guard let trip = allTrips.first(where: { $0.id == tripID }) else { return }
         select(trip: trip)
