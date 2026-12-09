@@ -22,11 +22,11 @@ final class NotificationScheduler: NSObject, UNUserNotificationCenterDelegate {
         await center.notificationSettings().authorizationStatus
     }
 
-    /// Reconcile pending OS notifications with the plan. Removes every stale Rhythmic reminder
+    /// Reconcile pending OS notifications with the plan and the plans that carry on from it. Removes every stale Rhythmic reminder
     /// (old plan, disabled, ended) and adds missing ones. Returns how many are now pending.
     @discardableResult
-    func sync(plan: Plan?, enabled: Bool, now: Date = Date()) async -> Int {
-        let desired = plan.map { NotificationPlanner().pending(for: $0, now: now, enabled: enabled) } ?? []
+    func sync(plans: [Plan], enabled: Bool, now: Date = Date()) async -> Int {
+        let desired = NotificationPlanner().pending(for: plans, now: now, enabled: enabled)
         let pending = await center.pendingNotificationRequests().map(\.identifier)
         let diff = NotificationSync.diff(pendingIDs: pending, desired: desired)
         center.removePendingNotificationRequests(withIdentifiers: diff.remove)

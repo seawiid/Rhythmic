@@ -120,4 +120,11 @@ public struct NotificationPlanner: Sendable {
         guard enabled, now < plan.horizon.end else { return [] }
         return Array(transitions(for: plan).filter { $0.date > now }.prefix(Self.iosPendingLimit))
     }
+
+    /// The same for a plan and the plans that carry on from it (rule S3). Their horizons don't overlap,
+    /// so reminders keep coming after the hand-off even if the app isn't opened.
+    public func pending(for plans: [Plan], now: Date, enabled: Bool) -> [PlanTransition] {
+        let all = plans.flatMap { pending(for: $0, now: now, enabled: enabled) }
+        return Array(all.sorted { ($0.date, $0.id) < ($1.date, $1.id) }.prefix(Self.iosPendingLimit))
+    }
 }

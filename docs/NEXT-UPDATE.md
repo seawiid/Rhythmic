@@ -175,7 +175,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 ### Import and parsing
 - [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one.
 - [ ] **Google Calendar**: end-to-end test. It needs an OAuth client ID and shows "Not set up" today, so real Google import hasn't been tested.
-- [ ] Background refresh of TripIt / Google so trips and reminders stay current without opening the app.
+- [ ] Background refresh of TripIt / Google so trips and reminders stay current without opening the app. (Done in part, 2026-12-09: the TripIt feed now refreshes each time the app opens, at most once every 5 minutes. Refreshing in the background, without opening the app, is still to do.)
 
 ### Planning
 - [ ] **Missed sleep**: the plan doesn't adapt if a sleep block is skipped.
