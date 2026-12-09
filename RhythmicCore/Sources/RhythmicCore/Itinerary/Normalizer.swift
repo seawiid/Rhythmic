@@ -201,3 +201,22 @@ extension NormalizationResult {
             issues: issues.filter { i in i.source.map { !pastSources.contains($0) && !droppedSources.contains($0) } ?? true })
     }
 }
+
+extension ImportedSegment {
+    /// How long a source that only returns recent events (Google Calendar) keeps its past segments.
+    public static let pastRetentionDays = 90.0
+
+    /// The segments after a refresh that only fetched events ending after `fetchedFrom`. Earlier segments the
+    /// fetch couldn't see are kept for `pastRetentionDays`, so the earlier trips of a chain (rule S3) don't
+    /// vanish and change the plan for the trip after them.
+    public static func refreshed(_ old: [ImportedSegment], with fetched: [ImportedSegment], fetchedFrom: Date, now: Date) -> [ImportedSegment] {
+        let oldest = now.addingTimeInterval(-pastRetentionDays * 86400)
+        func key(_ s: ImportedSegment) -> String { "\(s.source.kind)|\(s.source.externalID)" }
+        let fetchedKeys = Set(fetched.map(key))
+        let past = old.filter { s in
+            guard let end = s.approximateEnd else { return false }
+            return end < fetchedFrom && end >= oldest && !fetchedKeys.contains(key(s))
+        }
+        return past + fetched
+    }
+}

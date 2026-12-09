@@ -278,6 +278,9 @@ enum ChainLinker {
 
     static func link(_ chain: [Trip], next: Trip, prefs: Preferences, params: RuleParameters) -> Bool {
         let prev = chain[chain.count - 1]
+        // Overlapping trips (e.g. a rebooking whose old booking is still listed) can't both be flown:
+        // plan them apart rather than refusing the whole chain.
+        if next.departure < prev.arrival { return false }
         // Leaving from somewhere the last trip didn't reach: a flight is missing, so the body clock is unknown.
         let apart = wrap12(Zone.offsetHours(next.originZoneID, at: next.departure) - Zone.offsetHours(prev.destinationZoneID, at: next.departure))
         if abs(apart) >= params.smallChangeThreshold { return false }

@@ -91,7 +91,7 @@ struct Builder {
 
     /// Preparation nights before trip `k` (rule P1) and the usual nights around them. `usual` is the note
     /// for a night that isn't shifted.
-    func preTravelSleeps(trip k: Int, usual: String) -> [SleepPiece] {
+    func preTravelSleeps(trip k: Int, usual: String, notBefore: Date? = nil) -> [SleepPiece] {
         guard let p = track.p1[k] else { return [] }
         let t = trips[k], O = t.originZoneID
         let depDay = Zone.startOfLocalDay(t.departure, O)
@@ -102,6 +102,8 @@ struct Builder {
             let n = max(0, params.preparationDays + 1 - back)
             let start = s.preShiftBedtime(on: day, zone: O, sign: p.sign, hours: p.hours(n))
             let full = TimeSpan(start, start.adding(hours: L))
+            // Mid-chain: no night in bed before the traveller has landed (or while the arrival sleep runs).
+            if let nb = notBefore, full.start < nb { continue }
             guard full.start < latestEnd else { continue }
             let clipped = TimeSpan(full.start, min(full.end, latestEnd))
             guard clipped.duration >= 2 * 3600 else { continue }
@@ -143,8 +145,9 @@ struct Builder {
         var day = Zone.startOfLocalDay(stop.arrival, zone, addingDays: -1)
         let lastDay = nextDep.map { Zone.startOfLocalDay($0, zone) } ?? Zone.startOfLocalDay(horizon.end, zone, addingDays: 1)
         while day <= lastDay {
-            if let h = handOverDay, day >= h { break }
             let night = stopNight(stop, on: day)
+            // Hand over only once the traveller is on the ground: an arrival night stays here (Z4).
+            if let h = handOverDay, day >= h, night.start >= earliest { break }
             var piece: SleepPiece?
             if night.start < earliest && earliest < night.end {
                 // Landed during this night (Z4): go to bed soon after landing; a sleep-in is fine.
@@ -174,7 +177,10 @@ struct Builder {
             }
             day = Zone.startOfLocalDay(day, zone, addingDays: 1)
         }
-        if nextHasPrep { out += preTravelSleeps(trip: j + 1, usual: "Your usual sleep, on local time.") }
+        if nextHasPrep {
+            let notBefore = max(earliest, out.last?.span.end ?? earliest)
+            out += preTravelSleeps(trip: j + 1, usual: "Your usual sleep, on local time.", notBefore: notBefore)
+        }
         return out
     }
 
@@ -363,7 +369,13 @@ struct Builder {
     func buildPlans() -> [Plan] {
         let all = makeBlocks()
         let n = trips.count
-        let boundaries = (0..<max(0, n - 1)).map { ChainLinker.boundary(after: $0, trips: trips, params: params) }
+        // A hand-off at local midnight would cut that night's sleep in two: move it to when the sleep ends.
+        let groundSleeps = all.filter { $0.kind == .sleep && $0.segmentID == nil }
+        let boundaries = (0..<max(0, n - 1)).map { k -> Date in
+            let b = ChainLinker.boundary(after: k, trips: trips, params: params)
+            guard let night = groundSleeps.first(where: { $0.start < b && b < $0.end }) else { return b }
+            return min(night.end, trips[k + 1].departure)
+        }
         return trips.indices.map { k in
             let span = TimeSpan(k == 0 ? horizon.start : boundaries[k - 1], k == n - 1 ? horizon.end : boundaries[k])
             let mine = Set(trips[k].segments.map(\.id))
@@ -408,7 +420,7 @@ struct Builder {
             }
         }
         if k > 0 {
-            let m = abs(track.misalignment(zone: trips[k].originZoneID, at: k == 0 ? horizon.start : boundaries[k - 1]))
+            let m = abs(track.misalignment(zone: trips[k].originZoneID, at: boundaries[k - 1]))
             let prev = trips[k - 1].title
             w.append(.init(severity: .info, message: m >= 0.5
                 ? "This plan carries on from \(prev). At the start your body clock is estimated to be about \(Self.fmtH((m * 10).rounded() / 10)) h from local time."

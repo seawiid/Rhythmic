@@ -25,8 +25,9 @@ struct ChainTests {
         #expect(Planner.chains(chain, preferences: .demo) == [["a1", "a2", "a3"]])
         let ps = plans(chain)
         #expect(local(ps[0].horizon.start, "Asia/Singapore") == "2026-12-03 00:00")
-        #expect(local(ps[0].horizon.end, "Europe/London") == "2026-12-07 00:00")
-        #expect(local(ps[1].horizon.end, "America/Los_Angeles") == "2026-12-10 00:00")
+        // Each hand-off waits for that night's sleep to end (here held to the 04:00 guardrail).
+        #expect(local(ps[0].horizon.end, "Europe/London") == "2026-12-07 04:00")
+        #expect(local(ps[1].horizon.end, "America/Los_Angeles") == "2026-12-10 04:00")
         #expect(local(ps[2].horizon.end, "Asia/Singapore") == "2026-12-17 00:00")
         #expect(ps[0].horizon.end == ps[1].horizon.start && ps[1].horizon.end == ps[2].horizon.start)
         #expect(ps.map(\.nextTripID) == ["a2", "a3", nil])
@@ -87,7 +88,8 @@ struct ChainTests {
         // Entebbe's delay (until it settles on Sun 10 Jan) and the start of trip 4's preparation.
         #expect(ps[1].strategy.direction == .none && ps[2].strategy.direction == .none)
         #expect(ps[1].blocks.filter { Self.circadianLight($0) }.allSatisfy { $0.start < settle.addingTimeInterval(6 * 3600) }, "trip 2")
-        #expect(ps[2].blocks.filter { Self.circadianLight($0) }.allSatisfy { $0.start >= ps[2].horizon.end.addingTimeInterval(-6 * 3600) }, "trip 3")
+        // Trip 3 ends when Thursday night's sleep does, so trip 4's first reduce window (the evening before) is in it.
+        #expect(ps[2].blocks.filter { Self.circadianLight($0) }.allSatisfy { $0.start >= ps[2].horizon.end.addingTimeInterval(-12 * 3600) }, "trip 3")
         // Mid-chain preparation before trip 4, in Windhoek: bedtime 30 min, then 1 h earlier on Fri 15 / Sat 16 Jan.
         let p4 = try! #require(track.p1[3])
         #expect(p4.sign == 1 && p4.values == [0.5, 1.0])
@@ -116,12 +118,11 @@ struct ChainTests {
         }
         #expect(ps[0].warnings.contains { $0.message.contains("London for under 2 days") })
         // The London night: on local night, held to the 21:00 / 04:00 guardrails.
-        // The hand-off falls at midnight in the middle of it, so the night is cut in two: 21:00–00:00, then 00:00–04:00.
+        // The hand-off waits until it ends, so the night stays whole in the first plan.
         let first = try! #require(ps[0].blocks.first { $0.kind == .sleep && $0.segmentID == nil && $0.start > chain[0].arrival })
-        let second = try! #require(ps[1].blocks.first { $0.kind == .sleep && $0.segmentID == nil })
         #expect(local(first.start, "Europe/London") == "2026-12-06 21:00")
-        #expect(first.end == second.start)
-        #expect(local(second.end, "Europe/London") == "2026-12-07 04:00")
+        #expect(local(first.end, "Europe/London") == "2026-12-07 04:00")
+        #expect(ps[0].horizon.end == first.end && ps[1].horizon.start == first.end)
         // Caffeine stops well before it, and nothing needs shifting at home.
         #expect(ps[0].blocks.contains { $0.kind == .caffeineAvoid && $0.end == first.start })
         #expect(ps[1].strategy.direction == .none)

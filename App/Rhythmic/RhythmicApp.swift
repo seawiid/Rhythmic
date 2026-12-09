@@ -12,9 +12,11 @@ struct RhythmicApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                // On launch and on each return to the foreground: refresh the TripIt feed, move on if the
+                // plan has handed over, and top up reminders (iOS caps pending notifications).
+                .task { await model.becameActive() }
                 .onChange(of: scenePhase) { _, phase in
-                    // Top up reminders (iOS caps pending notifications) and drop any that are stale.
-                    if phase == .active { Task { await model.syncReminders() } }
+                    if phase == .active { Task { await model.becameActive() } }
                 }
         }
     }

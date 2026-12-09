@@ -124,7 +124,8 @@ final class AppModel {
         guard google.isSignedIn, !state.googleCalendarIDs.isEmpty else { return }
         isBusy = true; defer { isBusy = false }
         do {
-            state.googleSegments = try await google.upcomingSegments(calendarIDs: state.googleCalendarIDs)
+            let fetched = try await google.upcomingSegments(calendarIDs: state.googleCalendarIDs)
+            state.googleSegments = ImportedSegment.refreshed(state.googleSegments, with: fetched, fetchedFrom: Date().addingTimeInterval(-2 * 86400), now: Date())
             state.googleLastFetched = Date()
             importError = nil
             reconcilePlan(announce: true); persist()
@@ -169,6 +170,15 @@ final class AppModel {
         let hadPlan = state.plan != nil
         switch Planner().makePlan(trips: allTrips, tripID: tripID, preferences: prefs) {
         case .plan(let p):
+            // A plan that has handed over to the next trip's (rule S3): move on to that one, so the
+            // Today view and reminders follow the chain without the user having to switch.
+            if Date() >= p.horizon.end, let nextID = p.nextTripID, itinerary.trips.contains(where: { $0.id == nextID }) {
+                state.selectedTripID = nextID
+                state.plan = nil
+                if announce, let next = p.nextTripTitle { notice = "Your \(p.trip.title) plan has ended, so Rhythmic moved on to your \(next) plan." }
+                reconcilePlan(announce: false)
+                return
+            }
             // The id covers every trip in the chain, the preferences and the rule version.
             if let old = state.plan, old.id == p.id, old.ruleVersion == p.ruleVersion { return }
             state.plan = p
@@ -202,9 +212,42 @@ final class AppModel {
         await syncReminders()
     }
 
+    /// On each return to the foreground: move on if the plan has handed over, then top up reminders.
+    func becameActive() async {
+        reconcilePlan(announce: true)
+        persist()
+        await syncReminders()
+        await refreshFeedOnOpen()
+    }
+
+    /// Fetch the TripIt feed each time the app opens, unless it was fetched in the last few minutes
+    /// (switching apps briefly shouldn't refetch). A changed itinerary regenerates the plan as usual.
+    static let feedOpenRefreshInterval: TimeInterval = 5 * 60
+    @ObservationIgnored private var feedRefreshInFlight = false
+
+    private func refreshFeedOnOpen() async {
+        guard feedURLConfigured, !feedRefreshInFlight else { return }
+        if let last = state.feedLastFetched, Date().timeIntervalSince(last) < Self.feedOpenRefreshInterval { return }
+        feedRefreshInFlight = true; defer { feedRefreshInFlight = false }
+        await refreshFeed()
+    }
+
+    /// The selected plan and the plans that carry on from it, so reminders continue past the hand-off.
+    private var reminderPlans: [Plan] {
+        guard var plan = state.plan else { return [] }
+        guard let prefs = state.preferences else { return [plan] }
+        var out = [plan]
+        let trips = allTrips
+        while let nextID = plan.nextTripID, out.count < 8,
+              case .plan(let next) = Planner().makePlan(trips: trips, tripID: nextID, preferences: prefs) {
+            out.append(next); plan = next
+        }
+        return out
+    }
+
     func syncReminders() async {
         notificationAuthorization = await NotificationScheduler.shared.authorizationStatus()
-        pendingReminderCount = await NotificationScheduler.shared.sync(plan: state.plan, enabled: remindersActive)
+        pendingReminderCount = await NotificationScheduler.shared.sync(plans: reminderPlans, enabled: remindersActive)
     }
 
     private func persist() { Store.save(state) }
