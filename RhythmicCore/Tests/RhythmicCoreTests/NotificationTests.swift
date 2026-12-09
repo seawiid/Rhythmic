@@ -6,23 +6,23 @@ import Testing
 struct NotificationTests {
     let planner = NotificationPlanner()
 
-    @Test("Nothing fires during planned main sleep except the sleep edges", arguments: Scenarios.all.map(\.0))
+    @Test("Nothing fires during planned main sleep", arguments: Scenarios.all.map(\.0))
     func quietDuringSleep(_ name: String) {
         let s = Scenarios.all.first { $0.0 == name }!
         let pl = plan(s.1, s.2)
         let sleeps = pl.blocks.filter { $0.kind == .sleep }
-        for n in planner.transitions(for: pl) where n.title != "Time to sleep" {
+        for n in planner.transitions(for: pl) {
             #expect(!sleeps.contains { $0.span.contains(n.date) }, "\(n.title) at \(n.date) during sleep")
         }
     }
 
-    @Test("Reminders are combined: none within 15 minutes of each other, except sleep/wake pairs", arguments: Scenarios.all.map(\.0))
+    @Test("Reminders are combined: none within 15 minutes of each other", arguments: Scenarios.all.map(\.0))
     func combined(_ name: String) {
         let s = Scenarios.all.first { $0.0 == name }!
         let ts = planner.transitions(for: plan(s.1, s.2))
         for (a, b) in zip(ts, ts.dropFirst()) {
             #expect(b.date > a.date)
-            #expect(b.date.timeIntervalSince(a.date) > 15 * 60 || (a.title.hasPrefix("Time to") && b.title.hasPrefix("Time to")))
+            #expect(b.date.timeIntervalSince(a.date) > 15 * 60)
         }
         #expect(Set(ts.map(\.id)).count == ts.count)
     }
@@ -33,12 +33,33 @@ struct NotificationTests {
         #expect(!ts.contains { $0.title.localizedCaseInsensitiveContains("nap") || $0.title.contains("helpful") })
     }
 
-    @Test("Wake reminders say they are not alarms")
-    func notAlarm() {
-        let ts = planner.transitions(for: plan(Fixtures.namibiaSingapore))
-        let wakes = ts.filter { $0.title == "Time to start your day" }
-        #expect(!wakes.isEmpty)
-        #expect(wakes.allSatisfy { $0.body.contains("not an alarm") })
+    @Test("No lights-out or wake reminders; every main sleep gets one heads-up 30 min ahead, on flights too", arguments: Scenarios.all.map(\.0))
+    func sleepHeadsUp(_ name: String) {
+        let s = Scenarios.all.first { $0.0 == name }!
+        let pl = plan(s.1, s.2)
+        let ts = planner.transitions(for: pl)
+        #expect(!ts.contains { $0.title == "Time to sleep" || $0.title == "Time to start your day" })
+        for sl in pl.blocks where sl.kind == .sleep && pl.horizon.contains(sl.start.addingTimeInterval(-1800)) {
+            let lead = sl.start.addingTimeInterval(-1800)
+            let hit = ts.contains { abs($0.date.timeIntervalSince(lead)) <= 15 * 60 && ($0.title == (sl.segmentID == nil ? "Bedtime in 30 minutes" : "Time to wind down") || $0.body.contains(sl.segmentID == nil ? "Bedtime in 30 minutes" : "Time to wind down")) }
+            let inOtherSleep = pl.blocks.contains { $0.kind == .sleep && $0.id != sl.id && $0.span.contains(lead) }
+            #expect(hit || inOtherSleep, "no heads-up for sleep at \(sl.start)")
+        }
+    }
+
+    @Test("A flight sleep gets a wind-down heads-up with a duration, not a clock time")
+    func flightHeadsUp() {
+        let p = plan(RulesTuneUpTests.a1, Fixtures.singaporeHomePrefs)
+        let t = planner.transitions(for: p).first { $0.title == "Time to wind down" || $0.body.contains("Time to wind down") }
+        #expect(t != nil)
+        #expect(t?.body.contains("30 minutes") == true && t?.body.contains("about") == true)
+    }
+
+    @Test("Light reminders say when to do it, not \"window open\"")
+    func lightWording() {
+        for s in Scenarios.all {
+            for t in planner.transitions(for: plan(s.1, s.2)) { #expect(!t.body.contains("Window open")) }
+        }
     }
 
     @Test("Non-caffeine users get no caffeine reminders")
@@ -52,7 +73,7 @@ struct NotificationTests {
     @Test("Expected transition reminders appear for the demo")
     func expectedKinds() {
         let titles = Set(planner.transitions(for: plan(Fixtures.namibiaSingapore)).map(\.title))
-        for t in ["Time to sleep", "Time to start your day", "Bedtime in 30 minutes", "Keep lights low now", "Coffee cutoff approaching"] {
+        for t in ["Bedtime in 30 minutes", "Keep lights low now", "Coffee cutoff approaching"] {
             #expect(titles.contains(t), "missing \(t)")
         }
     }

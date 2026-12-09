@@ -69,9 +69,17 @@ Branch `feature/ui-cleanup`. No rule changes. This can run alongside Phase 1.
   - Drop `homeZoneID` from `Preferences`. Saved preferences must still decode.
 - [ ] Note any other UI bugs found on the phone here.
 
-## Phase 2B — Plan screen polish → v0.3.4 · Sonnet
+## Quieter reminders → v0.3.4 · Sonnet · done 2026-12-09
 
-Branch `feature/plan-polish`. Item 1 shipped separately as v0.3.3, so this phase is now v0.3.4. Added 2026-11-30 from the user's phone testing. Do it **after Phase 2**, because both change `PlanView.swift` (Phase 2 removes the "Home" row from the pop-up, and this phase rewrites the pop-up).
+Branch `feature/quieter-reminders`. No rule changes. After phone testing, reminders were too noisy:
+- [x] Removed the "Time to sleep" (lights out) reminder and the wake-up reminder ("Time to start your day").
+- [x] Every main sleep gets one heads-up 30 min ahead, on flights too ("Time to wind down", with the sleep length, no clock time).
+- [x] Light reminders no longer say "Window open"; they say "Aim for 30–60 min, any time until 23:00".
+- [ ] Not changed: whether a bright-light reminder an hour before bed is right on that trip. Check the plan if it recurs.
+
+## Phase 2B — Plan screen polish → v0.3.5 · Sonnet
+
+Branch `feature/plan-polish`. Item 1 shipped separately as v0.3.3 and the reminder clean-up as v0.3.4, so this phase is now v0.3.5. Added 2026-11-30 from the user's phone testing. Do it **after Phase 2**, because both change `PlanView.swift` (Phase 2 removes the "Home" row from the pop-up, and this phase rewrites the pop-up).
 
 **Defaults marked *(default)* weren't confirmed by the user. Ask them before building.**
 
