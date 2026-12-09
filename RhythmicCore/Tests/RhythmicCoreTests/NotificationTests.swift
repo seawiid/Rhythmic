@@ -55,6 +55,13 @@ struct NotificationTests {
         #expect(t?.body.contains("30 minutes") == true && t?.body.contains("about") == true)
     }
 
+    @Test("A reminder whose wording changes gets a new id, so old text is not left pending")
+    func idFollowsWording() {
+        #expect(NotificationPlanner.textHash("Time for lightAim for 30–60 min") != NotificationPlanner.textHash("Time for lightWindow open until 23:00"))
+        let pl = plan(Fixtures.namibiaSingapore)
+        #expect(planner.transitions(for: pl) == planner.transitions(for: pl), "ids stay stable for the same plan")
+    }
+
     @Test("Light reminders say when to do it, not \"window open\"")
     func lightWording() {
         for s in Scenarios.all {

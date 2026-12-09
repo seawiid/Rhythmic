@@ -98,8 +98,16 @@ public struct NotificationPlanner: Sendable {
         }
 
         return merged.map { r in
-            PlanTransition(id: "rhythmic.\(plan.id).\(Int(r.date.timeIntervalSince1970))", date: r.date, title: r.title, body: r.body)
+            PlanTransition(id: "rhythmic.\(plan.id).\(Int(r.date.timeIntervalSince1970)).\(Self.textHash(r.title + r.body))", date: r.date, title: r.title, body: r.body)
         }
+    }
+
+    /// Part of the reminder id, so a reminder whose wording changed is replaced rather than left
+    /// pending with its old text (the sync matches on ids only).
+    static func textHash(_ text: String) -> String {
+        var h: UInt32 = 2166136261
+        for b in text.utf8 { h ^= UInt32(b); h = h &* 16777619 }
+        return String(h, radix: 36)
     }
 
     static func duration(_ t: TimeInterval) -> String {
