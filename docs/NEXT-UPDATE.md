@@ -170,7 +170,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
   - Chan 2021 meta-analysis (benefit both ways, high risk of bias).
 - [x] Safety: NCCIH, NHS, MedlinePlus (no driving for 4–5 h), Erland 2017 and Cohen 2023 (labels often wrong).
 - [x] Legal status: left out of the app (the user's decision). The cautions are general.
-- [ ] `EVIDENCE.md`'s "Explicitly deferred" section and the source-check section: written in the spec, applied in the build.
+- [x] `EVIDENCE.md`'s "Explicitly deferred" section and the source-check section: applied in the build.
 
 **Spec ready (2026-12-09):** `docs/specs/PHASE-5-MELATONIN.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec. Decisions:
 - one dose 30 min before bed (at sleep start on a night landing) on the nights in a bed after you land, while the body clock is still adjusting, **in both directions**;
@@ -181,12 +181,17 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 - nothing in the app about where melatonin is sold or prescription rules.
 
 **Sonnet** (from the spec):
-- [ ] the preference (decodes old saved data);
-- [ ] a `.melatonin` block kind, shown as a pill marker in the side lane;
-- [ ] reminders (pairs with Phase 4);
-- [ ] the afternoon test dose (M3);
-- [ ] tests;
-- [ ] rules version `rules-2026.12.6`.
+- [x] the preference (decodes old saved data);
+- [x] a `.melatonin` block kind, shown as a pill marker in the side lane;
+- [x] reminders (pairs with Phase 4);
+- [x] the afternoon test dose (M3);
+- [x] tests;
+- [x] rules version `rules-2026.12.6`.
+
+**Done (2026-12-09): v0.6.0, PR #21, rules-2026.12.7.** Also in that PR, after review:
+- the You screen warns about unsaved changes;
+- a plan ends 2 days after its own landing, even when a later trip is linked; the days in between have no plan (rule S3, rules-2026.12.7);
+- in those days, the ended plan's note gives advice for its own direction, and the Now card says "Between plans" with that advice and when the next plan starts. Not yet seen on screen (the test gaps are in 2027).
 
 ---
 
@@ -196,6 +201,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 - [ ] Remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`) and `docs/TEST-TRIPS.md`.
 - [ ] Check that no tracked file or doc mentions other apps used for comparison.
 - [ ] Decide whether to keep the "Afternoon dose (test)" melatonin setting (M3) after testing it; if not, remove the setting and M3.
+- [ ] Review the melatonin evidence: the "Evidence checked" section of `docs/specs/PHASE-5-MELATONIN.md` and the "Source check (2026-12-09, melatonin)" section of `docs/EVIDENCE.md`. Confirm the claims are ones you want to stand behind.
 - [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`). Include two points from the Phase 1 source check:
   - Khalsa 2003: the melatonin midpoint was about 4 h before waking, and the paper puts the low point (CBTmin) about 2 h after that midpoint, so about 2 h before waking. Eastman & Burgess 2009 give 3 to 4.5 h before waking. Rule C1 uses 3 h, inside the range the sources give.
   - The light switch-over may sit a little after the low point (Eastman & Burgess 2009; St Hilaire 2012; Revell & Eastman 2005 Fig. 1), so eastward "seek light" starting right at it may be slightly early.
