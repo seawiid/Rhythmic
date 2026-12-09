@@ -1,6 +1,6 @@
 # Next update — work plan
 
-Updated 2026-11-30 after comparing the four test trips with another jet-lag app.
+Updated 2026-11-30 after comparing the four test trips with another jet-lag app. Updated 2026-12-09 after Phase 3 and its follow-up fixes (v0.4.0–v0.4.2).
 Work goes in **phases**. Each phase is one pull request and one version. Do them in order. Phase 2B (added 2026-11-30) comes straight after Phase 2.
 
 ## Handing a phase to a new session
@@ -101,7 +101,7 @@ Branch `feature/plan-polish`. Item 1 shipped separately as v0.3.3 and the remind
    - Once item 1 is done, "Until 14:30" covers the whole joined slot.
 6. [x] Check in the simulator on all four test trips, especially trip 4 (Wed 10 Feb), and note the results in `docs/TEST-TRIPS.md`.
 
-## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review · built 2026-12-09, awaiting review
+## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review · ✅ done 2026-12-09
 
 Branch `feature/back-to-back`. This is the biggest gap the comparison found.
 
@@ -124,14 +124,29 @@ Goals:
 - test trips: the LA legs of trip A (A2, A3–4) leave the app's test set (engine tests keep them); added are the user's real QR trip SIN ⇄ EBB on its real dates (10–14 Dec 2026) and a made-up SIN → ADD → EBB → ADD → WDH → ADD → SIN chain;
 - trips aren't linked when the next one leaves from somewhere the last one didn't land (a flight is missing, so the body clock is unknown).
 
+### After Phase 3 · done 2026-12-09
+
+- **v0.4.1 (PR #17, rules-2026.12.5): review fixes and TripIt refresh.** From the Opus review of PR #16:
+  - [x] A hand-off that falls during a ground sleep moves to the end of that sleep, so a night is never cut in two.
+  - [x] A night landing just before the next trip's preparation keeps its arrival sleep; no ground sleep starts before landing.
+  - [x] Trips that overlap (e.g. a rebooking whose old booking is still listed) aren't linked, so each is planned on its own instead of the whole chain being refused.
+  - [x] Reminders cover the selected plan and the plans that carry on from it. On return to the foreground after a hand-off, the app moves on to the next plan by itself.
+  - [x] Google Calendar refresh keeps past flights it can no longer see (90 days), so a chain's earlier trips don't drop out.
+  - [x] The TripIt feed refreshes on launch and each return to the foreground, at most once every 5 minutes.
+  - [ ] Not done (small, from the same review): the Trips list recalculates chains for every row; the "carries on from" line shows twice in the plan details; a chained plan with nothing left to shift says "The time difference is small" even when it isn't.
+- **v0.4.2 (PR #18): Plan pop-ups.**
+  - [x] A sideways swipe across a slot only changes the day; it no longer opens the slot's pop-up.
+  - [x] A tap while a pop-up is still closing waits until it has closed, so the next pop-up no longer shows full screen.
+  - [ ] **User:** confirm both on the iPhone (the full-screen case couldn't be reproduced in the simulator).
+
 ## Phase 4 — Live trip + reminders → v0.5.0 · Sonnet
 
 Branch `feature/live-trip`. This comes after Phase 3, because "which trip is live" depends on how chained trips are planned.
 
 - [ ] Choose the **live** trip automatically: the one whose plan covers now, otherwise the next upcoming trip that needs a shift. Stop relying on the user tapping a trip.
 - [ ] The NOW card follows the live trip, not the trip the user last tapped.
-- [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes.
-- [ ] After a Phase 3 hand-off, reminders and the NOW card move on to the next trip's plan by themselves. In Phase 3 they stop at the hand-off until the user opens the next plan.
+- [ ] Queue local notifications for the live trip. Queue them again when the itinerary refreshes or the live trip changes. *Partly there: a refresh that changes the plan already replaces its reminders (and TripIt refreshes on open since v0.4.1); what's missing is choosing the live trip.*
+- [x] After a Phase 3 hand-off, reminders and the NOW card move on to the next trip's plan by themselves. *Done in v0.4.1: reminders cover the following plans, and the app switches plans when it comes to the foreground.*
 - [ ] App-layer tests for choosing the live trip and scheduling reminders (only `RhythmicCore` has tests today).
 - [ ] **User:** test notifications on the iPhone (permission flow, delivery while locked, rescheduling after the plan regenerates).
 
@@ -173,7 +188,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
   - The sources disagree a little on where the low point sits (about 2 to 4.5 h before waking), and the switch-over may be a little after it. Ask the reviewer whether C1's 3 h and anchoring light at the low point are right.
 
 ### Import and parsing
-- [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one.
+- [ ] **Overlapping bookings**: TR 442 (SIN → KUL) and FY 3129 (XSP → SZB) on 10 Jan 2027 overlap and land in "Needs your review". Likely a changed or duplicate TripIt booking; detect superseded bookings and keep the newer one. (Since v0.4.1 overlapping trips are at least no longer linked into one chain.)
 - [ ] **Google Calendar**: end-to-end test. It needs an OAuth client ID and shows "Not set up" today, so real Google import hasn't been tested.
 - [ ] Background refresh of TripIt / Google so trips and reminders stay current without opening the app. (Done in part, 2026-12-09: the TripIt feed now refreshes each time the app opens, at most once every 5 minutes. Refreshing in the background, without opening the app, is still to do.)
 
