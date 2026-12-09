@@ -203,7 +203,6 @@ public enum MelatoninCaution {
     public static let paragraphs: [String] = [
         "Melatonin isn't right for everyone. Check with a doctor or pharmacist before using it, especially if you're pregnant, trying to get pregnant or breastfeeding; if you have epilepsy, a bleeding disorder, an autoimmune condition, liver or kidney problems, or depression; or if you take any medicine (for example blood thinners such as warfarin, seizure medicines, fluvoxamine, sleeping pills, diabetes or blood-pressure medicines, medicines that suppress the immune system, or hormonal contraception or HRT). It isn't for children unless a doctor advises it.",
         "It can make you sleepy. Don't drive or use machinery for 4–5 hours after a dose, or while you still feel sleepy, and avoid alcohol with it.",
-        "Supplements often don't contain what the label says, so buy from a pharmacy.",
     ]
     public static var text: String { paragraphs.joined(separator: "\n\n") }
 }

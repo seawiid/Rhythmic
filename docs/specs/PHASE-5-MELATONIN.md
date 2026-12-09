@@ -144,8 +144,6 @@ Set `RuleBook.version = "rules-2026.12.6"` and `RuleBook.reviewed` to the build 
 > Melatonin isn't right for everyone. Check with a doctor or pharmacist before using it, especially if you're pregnant, trying to get pregnant or breastfeeding; if you have epilepsy, a bleeding disorder, an autoimmune condition, liver or kidney problems, or depression; or if you take any medicine (for example blood thinners such as warfarin, seizure medicines, fluvoxamine, sleeping pills, diabetes or blood-pressure medicines, medicines that suppress the immune system, or hormonal contraception or HRT). It isn't for children unless a doctor advises it.
 >
 > It can make you sleepy. Don't drive or use machinery for 4–5 hours after a dose, or while you still feel sleepy, and avoid alcohol with it.
->
-> Supplements often don't contain what the label says, so buy from a pharmacy.
 
 Don't mention where melatonin is sold, or prescription rules, or how the rules differ by country, anywhere in the app or the rules (the user's decision, 2026-12-09).
 
