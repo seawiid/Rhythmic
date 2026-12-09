@@ -9,6 +9,9 @@ final class AppModel {
     private(set) var state: AppState
     /// Shown once after an automatic regeneration or when a plan can't be made.
     var notice: String?
+    /// The You screen's edits while they differ from the saved preferences; nil when there is nothing to save.
+    /// Lets the tab bar ask before the traveller leaves with unsaved changes.
+    var unsavedPreferences: Preferences?
     var pendingReminderCount = 0
     /// Real iOS permission, refreshed whenever reminders sync (app launch and each return to foreground).
     var notificationAuthorization: UNAuthorizationStatus = .notDetermined

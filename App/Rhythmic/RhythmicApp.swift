@@ -26,6 +26,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @AppStorage(AppearanceMode.storageKey) private var appearance: AppearanceMode = .system
     @State private var tab: Tab = .initial
+    /// The tab the traveller tried to open while the You screen had unsaved changes.
+    @State private var tabAfterAsking: Tab?
 
     enum Tab: String, Hashable {
         case plan, trips, you
@@ -57,6 +59,29 @@ struct RootView: View {
                         .tag(Tab.you)
                 }
                 .tint(Palette.ink)
+                .onChange(of: tab) { old, new in
+                    // Leaving You with edits that aren't saved: stay, and ask.
+                    if old == .you, new != .you, model.unsavedPreferences != nil {
+                        tabAfterAsking = new
+                        tab = .you
+                    }
+                }
+                .confirmationDialog("You have unsaved changes", isPresented: Binding(get: { tabAfterAsking != nil }, set: { if !$0 { tabAfterAsking = nil } }), titleVisibility: .visible) {
+                    Button("Save changes") {
+                        if let p = model.unsavedPreferences { model.save(preferences: p) }
+                        model.unsavedPreferences = nil
+                        if let t = tabAfterAsking { tab = t }
+                        tabAfterAsking = nil
+                    }
+                    Button("Discard changes", role: .destructive) {
+                        model.unsavedPreferences = nil
+                        if let t = tabAfterAsking { tab = t }
+                        tabAfterAsking = nil
+                    }
+                    Button("Keep editing", role: .cancel) { tabAfterAsking = nil }
+                } message: {
+                    Text("Your settings only change the plan once you save them.")
+                }
             }
         }
         .alert("Plan update", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {

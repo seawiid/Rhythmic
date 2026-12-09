@@ -117,7 +117,7 @@ struct MelatoninTests {
         let on = plan(trip, Self.with(.demo))
         let aft = plan(trip, Self.with(.demo, afternoon: true))
         #expect(Set([off.id, on.id, aft.id]).count == 3)
-        #expect(off.ruleVersion == "rules-2026.12.6")
+        #expect(off.ruleVersion == RuleBook.version)
     }
 
     // MARK: 6. Reminders

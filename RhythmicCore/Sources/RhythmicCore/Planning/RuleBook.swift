@@ -23,7 +23,7 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.6"
+    public static let version = "rules-2026.12.7"
     static let reviewed = "2026-12-09"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
@@ -68,7 +68,7 @@ public enum RuleBook {
              assumptions: "Source-supported for not adapting on a short stay; CDC gives 2 days as an example, not a set threshold. Sleeping on local night and the optional light are product choices. The < 2 h threshold for 'small change' is a proposed default.",
              reviewed: reviewed),
         Rule(id: "S3", title: "Trips in a row",
-             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next, so every day has one answer.",
+             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next. A plan covers at most 2 days after its own landing: if the next trip's plan starts later than that, the days in between have no plan, and the next plan picks up from the carried estimate.",
              basis: .heuristic, sources: [cdc],
              evidenceType: "Product rule. No source covers chained trips; it follows from the average rates in rule C2.",
              assumptions: "Uses the C2 rates at each stop and holds during flights, connections and short stays. Direction at each stop is chosen by S1 from the carried estimate. A trip that leaves from somewhere the last one didn't land (a flight is missing) starts from usual sleep, because the body clock can't be known.",

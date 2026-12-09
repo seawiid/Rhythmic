@@ -40,6 +40,13 @@ struct PreferencesView: View {
 
     var body: some View {
         Form {
+            if hasChanges && !isOnboarding {
+                Section {
+                    Label("Not saved yet. Tap Save to update your plan.", systemImage: "exclamationmark.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.ink)
+                }
+            }
             Section {
                 DatePicker("Bedtime", selection: clock(\.bedtime), displayedComponents: .hourAndMinute)
                 DatePicker("Wake time", selection: clock(\.wakeTime), displayedComponents: .hourAndMinute)
@@ -166,6 +173,12 @@ struct PreferencesView: View {
             loaded = true
         }
         .onChange(of: model.preferences) { _, new in if let new { p = new } }
+        // Tell the tab bar whether there is something unsaved, so it can ask before leaving.
+        .onChange(of: p) { _, _ in if !isOnboarding { model.unsavedPreferences = hasChanges ? p : nil } }
+        // Discarding from the tab bar's question clears the pending edits: go back to what is saved.
+        .onChange(of: model.unsavedPreferences) { _, new in
+            if new == nil, !isOnboarding, let saved = model.preferences, p != saved { p = saved }
+        }
         .sheet(isPresented: $showTurnOnSheet) {
             MelatoninCautionsSheet(confirm: { p.usesMelatonin = true })
                 .presentationDetents([.medium, .large])

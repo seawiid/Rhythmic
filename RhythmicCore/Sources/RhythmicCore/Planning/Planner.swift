@@ -379,8 +379,16 @@ struct Builder {
             guard let night = groundSleeps.first(where: { $0.start < b && b < $0.end }) else { return b }
             return min(night.end, trips[k + 1].departure)
         }
+        // A plan covers at most `postArrivalDays` full days after its own last arrival. If the next trip's
+        // preparation starts later than that, the days in between have no plan; the next plan still starts
+        // at its preparation and carries the body-clock estimate on.
+        let ends = trips.indices.map { k -> Date in
+            guard k < n - 1 else { return horizon.end }
+            let cap = Zone.startOfLocalDay(trips[k].arrival, trips[k].destinationZoneID, addingDays: params.postArrivalDays + 1)
+            return min(boundaries[k], cap)
+        }
         return trips.indices.map { k in
-            let span = TimeSpan(k == 0 ? horizon.start : boundaries[k - 1], k == n - 1 ? horizon.end : boundaries[k])
+            let span = TimeSpan(k == 0 ? horizon.start : boundaries[k - 1], ends[k])
             let mine = Set(trips[k].segments.map(\.id))
             var blocks = all.compactMap { blk -> PlanBlock? in
                 if blk.kind == .flight { return blk.segmentID.map(mine.contains) == true ? blk : nil }
@@ -400,7 +408,7 @@ struct Builder {
 
             var plan = Plan(id: planID(slice: k), ruleVersion: RuleBook.version, tripID: trips[k].id, tripFingerprint: trips[k].fingerprint,
                             preferences: prefs, trip: trips[k], horizon: span, strategy: strat, blocks: blocks,
-                            warnings: warnings(slice: k, strategy: strat, boundaries: boundaries))
+                            warnings: warnings(slice: k, strategy: strat, boundaries: boundaries, ends: ends))
             if k > 0 {
                 plan.previousTripID = trips[k - 1].id; plan.previousTripTitle = trips[k - 1].title
                 plan.startMisalignmentHours = (track.misalignment(zone: trips[k].originZoneID, at: span.start) * 10).rounded() / 10
@@ -410,7 +418,7 @@ struct Builder {
         }
     }
 
-    func warnings(slice k: Int, strategy strat: PlanStrategy, boundaries: [Date]) -> [PlanWarning] {
+    func warnings(slice k: Int, strategy strat: PlanStrategy, boundaries: [Date], ends: [Date]) -> [PlanWarning] {
         let stop = track.stops[k]
         var w: [PlanWarning] = []
         if stop.isShort {
@@ -432,7 +440,11 @@ struct Builder {
                 : "This plan carries on from \(prev). At the start your body clock is estimated to be close to local time."))
         }
         if k < trips.count - 1 {
-            w.append(.init(severity: .info, message: "Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID)) and carries on from here."))
+            if ends[k] < boundaries[k] {
+                w.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID)) and carries on from here. Until then, keep regular local sleep times, get daylight in the morning, and keep evenings dim."))
+            } else {
+                w.append(.init(severity: .info, message: "Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID)) and carries on from here."))
+            }
         } else if strat.direction != .none && strat.estimatedResidualAtEndHours >= 0.5 {
             w.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. \(strat.afterPlanAdvice)"))
         }
