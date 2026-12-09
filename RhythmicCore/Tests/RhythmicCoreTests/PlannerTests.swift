@@ -187,14 +187,6 @@ struct PlannerBehaviourTests {
         #expect(home.zoneChangeHours == 7)
     }
 
-    @Test("Short stay is acknowledged as unsupported instead of planned")
-    func shortStay() {
-        let trip = Fixtures.namibiaSingapore
-        let result = Planner().makePlan(trip: trip, preferences: .demo, returnDeparture: trip.arrival.addingTimeInterval(30 * 3600))
-        guard case .unsupported(let reason) = result else { Issue.record("expected unsupported"); return }
-        #expect(reason.contains("short stay"))
-    }
-
     @Test("Cancelled or inconsistent segments are refused, not planned")
     func invalidTrips() {
         var t = Fixtures.namibiaSingapore

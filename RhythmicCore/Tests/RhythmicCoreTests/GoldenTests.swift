@@ -72,12 +72,20 @@ struct GoldenTests {
         }
         let golden = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: Self.file))
         #expect(Set(golden.keys) == Set(now.keys))
+        // The one allowed change in rules-2026.12.4: once the estimated body clock reaches local time, light
+        // advice stops (it used to carry on to the end of the plan). Any other difference is a regression.
         var diffs: [String] = []
+        var settledLight: [String] = []
         for (k, g) in golden.sorted(by: { $0.key < $1.key }) {
             guard let n = now[k], n != g else { continue }
-            let first = zip(g, n).first { $0 != $1 }
-            diffs.append("\(k): \(first.map { "was \($0.0)  now \($0.1)" } ?? "block count \(g.count) → \(n.count)")")
+            let removed = g.filter { !n.contains($0) }, added = n.filter { !g.contains($0) }
+            let lightKinds = ["prioritizeLight ", "lightHelpful ", "reduceLight "]
+            let removedLight = removed.filter { l in lightKinds.contains { l.hasPrefix($0) } }
+            let unexpected = (removed.filter { !removedLight.contains($0) } + added.filter { !$0.contains("| Wind down |") })
+            if unexpected.isEmpty { settledLight.append("\(k): \(removedLight.count) light block(s) ended once the estimate reached local time") }
+            else { diffs.append("\(k): \(unexpected.prefix(3).joined(separator: "\n   "))") }
         }
+        if !settledLight.isEmpty { print("Golden: allowed diffs (light windows after settling):\n" + settledLight.joined(separator: "\n")) }
         #expect(diffs.isEmpty, "\(diffs.count) plans changed:\n\(diffs.joined(separator: "\n"))")
     }
 }

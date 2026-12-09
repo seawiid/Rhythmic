@@ -206,5 +206,8 @@ public struct RuleParameters: Sendable {
     public var flightSleepLeadHours = 1.0
     public var flightSleepInHours = 2.0
 
+    // rules-2026.12.4 (S3): the estimate counts as settled to a zone within this many hours.
+    public var settledThresholdHours = 0.5
+
     public static let current = RuleParameters()
 }
