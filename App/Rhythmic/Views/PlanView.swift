@@ -76,12 +76,27 @@ struct PlanView: View {
     let plan: Plan
     @State private var clock = Date()
     @State private var selectedDay = 0
-    @State private var selectedBlock: PlanBlock?
-    @State private var selectedEvent: FlightEvent?
+    /// The open pop-up. One sheet for blocks and flight events, so two can't be presented at once.
+    @State private var detail: PlanDetail?
+    /// True from opening a pop-up until it has fully closed (its dismiss animation included).
+    @State private var detailShowing = false
+    /// A tap that came while a pop-up was still closing: opened once it has closed. Presenting a sheet
+    /// during another's dismiss animation makes iOS drop its height limits and show it full screen.
+    @State private var pendingDetail: PlanDetail?
     @State private var didScroll = false
+    /// When the finger last moved as part of a swipe. A plain object, so updating it mid-swipe doesn't redraw.
+    @State private var swipe = SwipeTracker()
     private let tick = Timer.publish(every: 60, on: .main, in: .common).autoconnect()
 
     var days: [TimelineDay] { TimelineLayout.days(for: plan) }
+
+    /// Opens a pop-up on a tap, never at the end of a swipe, and never while another is still closing.
+    private func open(_ d: PlanDetail) {
+        guard !swipe.justSwiped else { return }
+        if detailShowing { pendingDetail = d; return }
+        detailShowing = true
+        detail = d
+    }
 
     var body: some View {
         let days = days
@@ -114,7 +129,8 @@ struct PlanView: View {
                                 .padding(.top, 10)
                         }
                         DayTimeline(plan: plan, day: day, now: clock,
-                                    onSelectBlock: { selectedBlock = $0 }, onSelectEvent: { selectedEvent = $0 })
+                                    onSelectBlock: { open(.block($0)) },
+                                    onSelectEvent: { open(.event($0)) })
                             .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                             .padding(.top, 18)
                             .id(day.id)
@@ -124,9 +140,12 @@ struct PlanView: View {
                     .padding(.horizontal, 16)
                 }
                 // A clearly horizontal swipe changes the day. Simultaneous, so vertical scrolling and taps on slots still work.
+                // A swipe that starts on a slot must not also open it: slots ignore taps while a swipe is under way.
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 30)
+                        .onChanged { _ in swipe.lastMoved = Date() }
                         .onEnded { g in
+                            swipe.lastMoved = Date()
                             let dx = g.translation.width, dy = g.translation.height
                             guard abs(dx) > 60, abs(dx) > 2 * abs(dy) else { return }
                             let target = dx < 0 ? day.index + 1 : day.index - 1   // swipe left = next day
@@ -144,13 +163,20 @@ struct PlanView: View {
         }
         .background(Palette.background)
         .onReceive(tick) { clock = $0 }
-        .sheet(item: $selectedBlock) {
-            BlockDetail(block: $0)
-                // About a third of the screen; can be pulled up if the text is long or the type is large.
-                .presentationDetents([.fraction(0.34), .medium])
-                .presentationDragIndicator(.visible)
+        .sheet(item: $detail, onDismiss: {
+            detailShowing = false
+            if let next = pendingDetail { pendingDetail = nil; Task { @MainActor in open(next) } }
+        }) { d in
+            switch d {
+            case .block(let b):
+                BlockDetail(block: b)
+                    // About a third of the screen; can be pulled up if the text is long or the type is large.
+                    .presentationDetents([.fraction(0.34), .medium])
+                    .presentationDragIndicator(.visible)
+            case .event(let e):
+                FlightEventDetail(event: e, trip: plan.trip, plan: plan).presentationDetents([.medium, .large])
+            }
         }
-        .sheet(item: $selectedEvent) { FlightEventDetail(event: $0, trip: plan.trip, plan: plan).presentationDetents([.medium, .large]) }
     }
 
     /// Show another day and start it from its top, not where the previous one ended.
@@ -505,6 +531,25 @@ struct AboutPlan: View {
             ? "Destination is \(h) ahead. For a change this large, the plan moves your clock later instead."
             : "Destination is \(h) behind. The plan moves your sleep and light later."
         case .none: return "Small time change. The plan follows local time."
+        }
+    }
+}
+
+/// Tells a tap from the end of a swipe. A slot's button fires when the finger lifts, even after a sideways
+/// swipe across it, so taps within a moment of swipe movement are ignored. A real tap never moves 30 pt.
+final class SwipeTracker {
+    var lastMoved: Date = .distantPast
+    var justSwiped: Bool { Date().timeIntervalSince(lastMoved) < 0.35 }
+}
+
+/// What a pop-up on the Plan screen shows.
+enum PlanDetail: Identifiable {
+    case block(PlanBlock)
+    case event(FlightEvent)
+    var id: String {
+        switch self {
+        case .block(let b): "block-\(b.id)"
+        case .event(let e): "event-\(e.id)"
         }
     }
 }
