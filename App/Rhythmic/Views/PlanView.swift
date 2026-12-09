@@ -374,7 +374,7 @@ struct BlockDetail: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 12)
+        .padding(.horizontal, 22).padding(.top, 40).padding(.bottom, 12)
         .background(Palette.surface)
     }
 }
