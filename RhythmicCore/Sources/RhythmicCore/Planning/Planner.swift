@@ -440,10 +440,17 @@ struct Builder {
                 : "This plan carries on from \(prev). At the start your body clock is estimated to be close to local time."))
         }
         if k < trips.count - 1 {
+            let next = "Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID))"
             if ends[k] < boundaries[k] {
-                w.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID)) and carries on from here. Until then, keep regular local sleep times, get daylight in the morning, and keep evenings dim."))
+                // The plan ends before the next one starts: say how the traveller stands and what to do until then,
+                // the same way the last plan of a chain does, so the advice follows the direction of this stop.
+                var m = "This plan covers \(params.postArrivalDays) days after arrival."
+                if strat.direction != .none && strat.estimatedResidualAtEndHours >= 0.5 {
+                    m += " Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. \(strat.afterPlanAdvice)"
+                }
+                w.append(.init(severity: .info, message: "\(m) \(next) and carries on from there."))
             } else {
-                w.append(.init(severity: .info, message: "Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID)) and carries on from here."))
+                w.append(.init(severity: .info, message: "\(next) and carries on from here."))
             }
         } else if strat.direction != .none && strat.estimatedResidualAtEndHours >= 0.5 {
             w.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. \(strat.afterPlanAdvice)"))

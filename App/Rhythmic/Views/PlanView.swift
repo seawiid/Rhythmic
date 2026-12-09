@@ -121,7 +121,7 @@ struct PlanView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        CurrentActionCard(plan: model.livePlan ?? plan, now: clock, viewedTripID: plan.tripID)
+                        CurrentActionCard(plan: model.livePlan ?? plan, now: clock, viewedTripID: plan.tripID, gapAfter: model.gapPlan)
                             .padding(.top, 8)
                             .id("top")
                         // Only critical warnings take space here; the rest are in the plan's details.
@@ -283,6 +283,8 @@ struct CurrentActionCard: View {
     let now: Date
     /// The trip open on screen: when it isn't the live trip, the card says which trip it is about.
     var viewedTripID: String?
+    /// The plan that has just ended when now falls in the gap before `plan` starts.
+    var gapAfter: Plan?
 
     struct Step { var title: String; var icon: String; var date: Date }
 
@@ -334,6 +336,11 @@ struct CurrentActionCard: View {
 
     private var content: Content {
         let all = TimelineLayout.mainLane(plan, in: plan.horizon)
+        if now < plan.horizon.start, let ended = gapAfter, ended.horizon.end <= now {
+            let day = TimeFmt.day(plan.horizon.start, plan.trip.clockZoneID(at: plan.horizon.start))
+            return Content(icon: "calendar", title: "Between plans",
+                           subtitle: "\(ended.strategy.afterPlanAdvice) Your \(plan.trip.title) plan starts \(day).", next: nil)
+        }
         if now < plan.horizon.start {
             return Content(icon: "calendar", title: "Plan starts \(TimeFmt.day(plan.horizon.start, plan.trip.clockZoneID(at: plan.horizon.start)))",
                            subtitle: nil, next: nextStep(after: plan.horizon.start.addingTimeInterval(-1), current: nil, items: all))

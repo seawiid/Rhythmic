@@ -46,4 +46,51 @@ struct PlanLengthTests {
             }
         }
     }
+
+    /// Westward out and back a week later: the first plan ends 2 days after landing with the clock still behind.
+    static let westOutAndBack: [Trip] = [
+        Trip(id: "w1", segments: [TestTripsData.leg("w1", "SIN", "LHR", (2027, 3, 4, 23, 0), (2027, 3, 5, 6, 0))]),
+        Trip(id: "w2", segments: [TestTripsData.leg("w2", "LHR", "SIN", (2027, 3, 11, 21, 0), (2027, 3, 12, 17, 0))]),
+    ]
+
+    @Test("The gap warning gives the advice for the direction of the stop: delay after a westward stop, advance after an eastward one", arguments: profiles.indices)
+    func gapAdvice(_ i: Int) {
+        var p = Preferences.demo
+        p.bedtime = Self.profiles[i].0; p.wakeTime = Self.profiles[i].1
+        // West: the clock is delayed, so afternoon and evening light, not morning light.
+        let westPlans = plans(Self.westOutAndBack, p)
+        let west = westPlans[0]
+        #expect(west.horizon.end < westPlans[1].horizon.start, "there is a gap")
+        #expect(west.strategy.direction == .delay)
+        let westText = west.warnings.map(\.message).first { $0.contains("covers 2 days after arrival") } ?? ""
+        #expect(westText.contains("late afternoon and evening"), "\(westText)")
+        #expect(!westText.contains("daylight in the morning"), "\(westText)")
+        #expect(westText.contains("your body clock may still be about"), "\(westText)")
+        #expect(westText.contains("plan starts") && westText.hasSuffix("carries on from there."), "\(westText)")
+        // East (Windhoek → Singapore): morning light.
+        let d4 = plans(TestTripsData.chainD + Self.later, p)[3]
+        #expect(d4.strategy.direction == .advance)
+        let eastText = d4.warnings.map(\.message).first { $0.contains("covers 2 days after arrival") } ?? ""
+        #expect(eastText.contains("daylight in the morning"), "\(eastText)")
+        #expect(!eastText.contains("late afternoon"), "\(eastText)")
+    }
+
+    @Test("Now falls in the gap between two plans: the ended plan is returned, and nothing otherwise", arguments: profiles.indices)
+    func gapPlanLookup(_ i: Int) {
+        var p = Preferences.demo
+        p.bedtime = Self.profiles[i].0; p.wakeTime = Self.profiles[i].1
+        let ps = plans(Self.westOutAndBack, p)
+        let trips = Self.westOutAndBack
+        let inGap = ps[0].horizon.end.addingTimeInterval(3600)
+        let live = LiveTrip.choose(trips: trips, preferences: p, now: inGap)
+        #expect(live?.tripID == "w2")
+        let gap = live.flatMap { LiveTrip.gapPlan(before: $0, trips: trips, preferences: p, now: inGap) }
+        #expect(gap?.tripID == "w1")
+        #expect(gap?.strategy.afterPlanAdvice.contains("late afternoon and evening") == true)
+        // While the first plan is still running, and once the second has started, there is no gap.
+        let during = ps[0].horizon.end.addingTimeInterval(-3600)
+        #expect(LiveTrip.choose(trips: trips, preferences: p, now: during).flatMap { LiveTrip.gapPlan(before: $0, trips: trips, preferences: p, now: during) } == nil)
+        let after = ps[1].horizon.start.addingTimeInterval(3600)
+        #expect(LiveTrip.choose(trips: trips, preferences: p, now: after).flatMap { LiveTrip.gapPlan(before: $0, trips: trips, preferences: p, now: after) } == nil)
+    }
 }

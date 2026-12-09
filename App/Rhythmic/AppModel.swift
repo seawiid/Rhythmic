@@ -19,6 +19,9 @@ final class AppModel {
     /// The live trip's plan (rule: the plan covering now, else the next trip that needs a shift). The Now card
     /// and the reminders follow it, whichever trip the user is looking at. Not saved: rebuilt on launch.
     private(set) var livePlan: Plan?
+    /// Set while now falls between two plans of a chain: the plan that has ended. The Now card shows its
+    /// after-plan advice until the live (next) plan starts.
+    private(set) var gapPlan: Plan?
     /// When the live choice must be made again: the end of the live plan, or the start of the next one.
     @ObservationIgnored private var liveValidUntil: Date?
     var importError: String?
@@ -169,6 +172,7 @@ final class AppModel {
     private func updateLive(_ prefs: Preferences, now: Date = Date()) {
         let live = LiveTrip.choose(trips: allTrips, preferences: prefs, now: now)
         livePlan = live
+        gapPlan = live.flatMap { LiveTrip.gapPlan(before: $0, trips: allTrips, preferences: prefs, now: now) }
         liveValidUntil = live.map { $0.horizon.start > now ? $0.horizon.start : $0.horizon.end }
         guard live?.tripID != state.liveTripID else { return }
         state.liveTripID = live?.tripID
@@ -203,7 +207,14 @@ final class AppModel {
             if Date() >= p.horizon.end, let nextID = p.nextTripID, itinerary.trips.contains(where: { $0.id == nextID }) {
                 state.selectedTripID = nextID
                 state.plan = nil
-                if announce, let next = p.nextTripTitle { notice = "Your \(p.trip.title) plan has ended, so Rhythmic moved on to your \(next) plan." }
+                if announce, let next = p.nextTripTitle {
+                    // In the gap the next plan has not started: don't say Rhythmic has moved on to a plan that isn't running yet.
+                    if case .plan(let np) = Planner().makePlan(trips: allTrips, tripID: nextID, preferences: prefs), np.horizon.start > Date() {
+                        notice = "Your \(p.trip.title) plan has ended. Your \(next) plan starts \(TimeFmt.day(np.horizon.start, np.trip.clockZoneID(at: np.horizon.start)))."
+                    } else {
+                        notice = "Your \(p.trip.title) plan has ended, so Rhythmic moved on to your \(next) plan."
+                    }
+                }
                 reconcilePlan(announce: false)
                 return
             }

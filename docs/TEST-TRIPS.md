@@ -120,3 +120,12 @@ iPhone 17 Pro Max simulator (2026-12-09), trip C: the pill marker sits in the ca
 A plan covers 2 days before its first flight and at most 2 days after its own landing. If a later trip is linked to it but starts days afterwards, the days in between have no plan and the next plan starts at its own preparation days (the carried body-clock estimate still passes on).
 
 Seen before the change: the Windhoek → Addis Ababa → Singapore test trip (D4, lands Mon 18 Jan) showed Fri 15 to Sat 23 Jan, 9 days, because it is linked to a real Singapore → Guangzhou booking on Mon 25 Jan whose preparation starts Sat 23. Now it shows Fri 15 to Wed 20 Jan, 6 days. Checked in the engine (`PlanLengthTests.swift`, four sleep profiles, chains A, C, D and D plus a later trip) and in the iPhone 17 Pro Max simulator. Chains A, C and D without a later trip are unchanged.
+
+## Gap days (rules-2026.12.7)
+
+When a plan ends 2 days after landing and the next plan in the chain starts later, the days between have no plan. Two things cover them:
+
+- **The plan's note** gives the advice for the direction of that stop, as the last plan of a chain does: how far the body clock may still be from local time, then the after-plan advice, then when the next plan starts. After a westward stop (SIN → LHR, 4 Mar 2027, then LHR → SIN on 11 Mar) it says daylight in the late afternoon and evening and dim early mornings; after Windhoek → Singapore it says morning daylight and dim evenings.
+- **The Now card** says "Between plans", with the ended plan's after-plan advice and "Your <next> plan starts <day>", and no "Up next". The notice "Your plan has ended, so Rhythmic moved on…" is reworded in the gap to "Your <plan> plan has ended. Your <next> plan starts <day>." because the next plan is not running yet.
+
+Not seen on screen: the simulator uses the real date, and these gaps are in the future. The Now-card choice (`LiveTrip.gapPlan`) is covered by engine tests across four sleep profiles: in the gap it returns the ended plan, and it returns nothing while the first plan runs or once the second has started. The app builds with the card change.

@@ -24,6 +24,16 @@ public enum LiveTrip {
         return plans.filter { $0.horizon.start > now }.min { ($0.horizon.start, $0.tripID) < ($1.horizon.start, $1.tripID) }
     }
 
+    /// When `live` has not started yet and the plan before it in its chain has already ended, now falls in the
+    /// gap between the two (a plan stops 2 days after its own landing, rule S3). Returns that ended plan, whose
+    /// after-plan advice is what to follow until `live` starts. Nil when there is no gap.
+    public static func gapPlan(before live: Plan, trips: [Trip], preferences p: Preferences, now: Date, planner: Planner = Planner()) -> Plan? {
+        guard live.horizon.start > now, let previousID = live.previousTripID,
+              case .plan(let previous) = planner.makePlan(trips: trips, tripID: previousID, preferences: p),
+              previous.nextTripID == live.tripID, previous.horizon.end <= now else { return nil }
+        return previous
+    }
+
     /// `plan` and the plans that carry on from it (rule S3), earliest first. Their horizons don't overlap, so
     /// reminders for all of them keep arriving after a hand-off even if the app isn't opened.
     public static func following(_ plan: Plan, trips: [Trip], preferences p: Preferences, planner: Planner = Planner(), limit: Int = 8) -> [Plan] {
