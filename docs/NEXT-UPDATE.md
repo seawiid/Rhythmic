@@ -101,19 +101,19 @@ Branch `feature/plan-polish`. Item 1 shipped separately as v0.3.3 and the remind
    - Once item 1 is done, "Until 14:30" covers the whole joined slot.
 6. [x] Check in the simulator on all four test trips, especially trip 4 (Wed 10 Feb), and note the results in `docs/TEST-TRIPS.md`.
 
-## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review
+## Phase 3 — Back-to-back trips → v0.4.0 · Opus design, Sonnet build, Opus review · built 2026-12-09, awaiting review
 
 Branch `feature/back-to-back`. This is the biggest gap the comparison found.
 
 Today, each trip is planned as if the user starts fully adjusted. On trip A, A1 and A2 overlap on Mon 7 and Tue 8 Dec and give different advice for the same nights (bed 21:00 vs 22:30). If the estimate is carried through trip A, the user arrives home about 13 h out of step, not 8.
 
 Goals:
-- [ ] Carry the estimated body-clock offset from one trip into the next. The next trip starts from where the last one left the body clock, not from usual sleep.
-- [ ] Choose how far to adjust with the whole chain in view. If the next trip goes back the other way or comes soon, adjust only partly for the current stop, or not at all. CDC: under 2 days, stay on home time. This replaces the "short stay" refusal, which the user hits on many regional trips.
-- [ ] One plan's advice per day where trips overlap. The earlier plan ends where the next begins, and the next trip's prep days follow on from the earlier plan's nights.
-- [ ] Keep the plan limits: at most 2 days before the first flight and 2 days after the last arrival.
-- [ ] Tests built on trip A and a real chain (SIN → ADD → EBB → ADD → WDH → SIN).
-- [ ] The body-clock model stays as it is: fixed average rates (1 h a day east, 1.5 h a day west), with light windows placed around that estimate. It doesn't predict adjustment from the light the user gets.
+- [x] Carry the estimated body-clock offset from one trip into the next. The next trip starts from where the last one left the body clock, not from usual sleep.
+- [x] Choose how far to adjust with the whole chain in view. If the next trip goes back the other way or comes soon, adjust only partly for the current stop, or not at all. CDC: under 2 days, stay on home time. This replaces the "short stay" refusal, which the user hits on many regional trips.
+- [x] One plan's advice per day where trips overlap. The earlier plan ends where the next begins, and the next trip's prep days follow on from the earlier plan's nights.
+- [x] Keep the plan limits: at most 2 days before the first flight and 2 days after the last arrival.
+- [x] Tests built on trip A and a real chain (SIN → ADD → EBB → ADD → WDH → SIN).
+- [x] The body-clock model stays as it is: fixed average rates (1 h a day east, 1.5 h a day west), with light windows placed around that estimate. It doesn't predict adjustment from the light the user gets.
 
 **How to run it:** an Opus session plans it in plan mode and writes the design into `docs/` for the user to approve. Sonnet builds it from that design, and Opus reviews the pull request.
 

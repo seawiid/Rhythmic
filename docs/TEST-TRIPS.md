@@ -6,23 +6,44 @@ Times are local at each airport. Home is Singapore. Schedules can change; if ano
 
 Code that defines them: `App/Rhythmic/Services/TestTrips.swift`. Keep the two in step.
 
-## Trip A — London, Los Angeles, home (December 2026)
+## Trip A — London (December 2026)
 
 | # | Date | Flight | From | Depart | To | Arrive | What it tests |
 |---|---|---|---|---|---|---|---|
 | 1 | Sat 5 Dec | **SQ 322** | Singapore (SIN) | 23:25 | London Heathrow (LHR) | 05:55 Sun 6 Dec | Overnight flight west; sleep starting on the plane |
-| 2 | Wed 9 Dec | **BA 283** | London Heathrow (LHR) | 10:05 | Los Angeles (LAX) | 13:25 Wed 9 Dec | Back-to-back trip, more westward shift |
-| 3 | Sat 12 Dec | **SQ 11** | Los Angeles (LAX) | 12:45 | Tokyo Narita (NRT) | 17:40 Sun 13 Dec | Crossing the date line west (date jumps forward) |
-| 4 | Sun 13 Dec | **SQ 11** | Tokyo Narita (NRT) | 18:50 | Singapore (SIN) | 01:20 Mon 14 Dec | Same flight number, second leg; landing home after midnight |
 
-Stays: 3 nights in London, 3 nights in Los Angeles.
+Stays: 3 nights in London.
+
+A2 (BA 283 LHR → LAX, Wed 9 Dec) and A3–4 (SQ 11 LAX → NRT → SIN, Sat 12 Dec) were **removed from the app's test set on 2026-12-09** so they don't collide with trip C. The engine tests still use them (chain A: SIN → LHR → LAX → SIN).
+
+## Trip C — Entebbe and back (December 2026, the user's real booking)
+
+| # | Date | Flight | From | Depart | To | Arrive | What it tests |
+|---|---|---|---|---|---|---|---|
+| 2 | Thu 10 Dec | **QR 943** | Singapore (SIN) | 10:15 | Doha (DOH) | 13:20 Thu 10 Dec | Connection |
+| 3 | Thu 10 Dec | **QR 1391** | Doha (DOH) | 18:30 | Entebbe (EBB) | 23:55 Thu 10 Dec | Back-to-back trips: stop of 2.7 days |
+| 4 | Sun 13 Dec | **QR 1384** | Entebbe (EBB) | 17:30 | Doha (DOH) | 22:35 Sun 13 Dec | Return carries on from the first plan |
+| 5 | Mon 14 Dec | **QR 948** | Doha (DOH) | 02:20 | Singapore (SIN) | 14:55 Mon 14 Dec | Landing home |
+
+The Trips list hides a trip 24 h after it lands, so C disappears from the app after 15 Dec. After that, check it in the engine tests only.
+
+## Trip D — Africa chain (January 2027, made up)
+
+Plausible times, **not a real booking**, so no flight numbers.
+
+| # | Date | From | Depart | To | Arrive | What it tests |
+|---|---|---|---|---|---|---|
+| 6–7 | Thu 7 Jan | SIN → ADD → EBB | 00:45 | | 10:35 | First trip (connection in Addis Ababa) |
+| 8 | Mon 11 Jan | EBB → ADD | 15:20 | | 17:30 | Estimate has settled in Entebbe; nothing to shift |
+| 9 | Thu 14 Jan | ADD → WDH | 09:00 | | 13:10 | 1 h change; no light windows |
+| 10–11 | Sun 17 Jan | WDH → ADD → SIN | 14:00 | | 15:30 Mon 18 Jan | Preparation in Windhoek, then home |
 
 ## Trip B — Honolulu via Tokyo (February 2027)
 
 | # | Date | Flight | From | Depart | To | Arrive | What it tests |
 |---|---|---|---|---|---|---|---|
-| 5 | Wed 10 Feb | **JL 712** | Singapore (SIN) | 08:15 | Tokyo Narita (NRT) | 16:00 Wed 10 Feb | Daytime flight east |
-| 6 | Wed 10 Feb | **JL 786** | Tokyo Narita (NRT) | 21:20 | Honolulu (HNL) | 09:15 Wed 10 Feb | Crossing the date line east (lands "before" it left); one long Wed 10 |
+| 12 | Wed 10 Feb | **JL 712** | Singapore (SIN) | 08:15 | Tokyo Narita (NRT) | 16:00 Wed 10 Feb | Daytime flight east |
+| 13 | Wed 10 Feb | **JL 786** | Tokyo Narita (NRT) | 21:20 | Honolulu (HNL) | 09:15 Wed 10 Feb | Crossing the date line east (lands "before" it left); one long Wed 10 |
 
 No return flight is set for Trip B.
 
@@ -30,8 +51,10 @@ No return flight is set for Trip B.
 
 ```
 SQ 322  5 Dec 2026  SIN–LHR
-BA 283  9 Dec 2026  LHR–LAX
-SQ 11  12 Dec 2026  LAX–NRT–SIN
+QR 943 10 Dec 2026  SIN–DOH
+QR 1391 10 Dec 2026 DOH–EBB
+QR 1384 13 Dec 2026 EBB–DOH
+QR 948 14 Dec 2026  DOH–SIN
 JL 712 10 Feb 2027  SIN–NRT
 JL 786 10 Feb 2027  NRT–HNL
 ```
@@ -48,8 +71,8 @@ Use the same usual sleep times in every app (Rhythmic: You → Sleep). For each 
 | Trip | Rhythmic | Other apps | Notes |
 |---|---|---|---|
 | A1 SIN→LHR | Pre-shift 1 h; Keep light low 05:00–08:00, 05:30–08:30, 06:00–09:00 SGT on prep days; plane sleep 02:00–08:00 SGT, then Keep light low 08:00–09:00, with an optional rest 03:40–05:10 London before landing; bed 21:00 London nights 1–2; ends with ~2.9 h lag | Kept in local notes, not in the repo |  |
-| A2 LHR→LAX | Own plan from usual sleep, +1 h pre-shift; bed 21:00–21:30 in LA; ends ~3.3 h lag | Kept in local notes, not in the repo | A1 and A2 overlap with different advice in Rhythmic |
-| A3–4 LAX→SIN | Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights |
+| A2 LHR→LAX | Own plan from usual sleep, +1 h pre-shift; bed 21:00–21:30 in LA; ends ~3.3 h lag (rules up to 2026.12.3, planned alone). Removed from the app's test set; engine tests only | Kept in local notes, not in the repo | A1 and A2 overlapped with different advice in Rhythmic before 2026.12.4 |
+| A3–4 LAX→SIN | (rules up to 2026.12.3, planned alone; removed from the app's test set, engine tests only) Own plan from usual sleep; sleep 02:30–07:00 on landing; bed 21:00 Mon/Tue; ends ~2.6 h lag | Kept in local notes, not in the repo | Rhythmic gives only optional rests on the flights |
 | B SIN→HNL | Pre-shift 1 h earlier; Keep light low 19:30–21:30 and 19:00–21:00 SGT before departure, and 20:00 JST to takeoff on the Tokyo layover, continuing on JL 786; bed 00:00 on arrival night, then 23:30, 22:30; ends ~2.4 h lag | Kept in local notes, not in the repo | Another app adds layover advice; Rhythmic none |
 
 rules-2026.12.1: Keep light low 6 h; rest before landing on A1. Checked in the engine tests and in the iPhone 17 Pro Max simulator (A1 prep days, A1 rest and its "Why?" sheet, B Mon 8 evening, You screen without the flight-sleep toggle).
@@ -59,3 +82,19 @@ rules-2026.12.2: westward plane sleep starts 1 h before the estimated low point 
 rules-2026.12.3: touching light blocks of the same kind are joined into one slot (cut points at takeoff, landing, sunrise and sunset no longer show). A2 Thu 10 Dec now has one "Light helpful", one "Prioritize light" and one "Keep light low". Checked in the engine tests (all test trips and four sleep profiles) and in the iPhone 17 Pro Max simulator (A2 Thu 10).
 
 Plan screen polish (v0.3.5, no rule change): one-third-screen tap pop-up with the standard translucent sheet background and bold text (title, what to do, the suggested minutes; no Time or "Why?"), fixed header with the day strip, swipe left or right to change day, NOW card "Free time" lead-in. Checked in the iPhone 17 Pro Max simulator on A2 (Wed 9 and Thu 10) and trip 4 (Wed 10 Feb): the header stays put while the timeline scrolls, a swipe moves a day and returns to the top, the pop-up opens at half height. Not seen on screen: the "Free time" card (needs a gap in the plan at the real time of day) and the debug-only "All rules" list.
+
+## rules-2026.12.4 — back-to-back trips (v0.4.0)
+
+Engine results (chain tests, usual sleep 22:00–05:00, gentle). They are model estimates, not predictions.
+
+| Chain | Result |
+|---|---|
+| A (A1 + A2 + A3) | One chain. Slices: A1 Thu 3 → Mon 7 00:00 London; A2 → Thu 10 00:00 LA; A3 → Thu 17 00:00 SGT. Estimate 2.2 h ahead of London when leaving LHR, 5.8 h ahead of LA when leaving LAX. A3: later, 13.8 h to go on landing (≥ 10 h warning), ≈ 9.4 h left at the end. Only A2 advises on Mon 7 and Tue 8. Under the model, getting home from a westward lap of the world in 9 days means moving later for over a week; it is an estimate to check against real trips such as C, not a prediction. |
+| C (QR, 10–14 Dec) | One chain. P1: 30 min then 1 h later on Tue 8 / Wed 9. Estimate reaches Entebbe time Sun 13 15:55 EAT, so no light windows after that. Hand-off Fri 11 00:00 EAT. Return: earlier, 5 h; 2.6 h left on Thu 17 00:00 SGT. |
+| D (Jan 2027) | One chain of four. Entebbe reaches local time Sun 10 Jan 02:35 EAT (4 h at 1.5 h/day after landing, with 1 h of preparation; the design note expected Sat 9, which does not fit the C2 rates). Trips 2 and 3 have nothing to shift. Mid-chain P1 before trip 4 in Windhoek: 30 min, then 1 h earlier (Fri 15 / Sat 16). Home: earlier, 5 h left on landing, 2.6 h left on Thu 21 00:00 SGT. |
+| Out and back (SIN → LHR 5 Dec, back 7 Dec) | Planned, not refused. No P1, no circadian light advice. London night 21:00–04:00. "No caffeine" before it. |
+| A1 plus C in one itinerary | Not linked (nothing brings the traveller from London to Singapore): C's plan equals its plan on its own. |
+
+Golden check: all single-trip plans for 7 sleep profiles are the same as at rules-2026.12.3, except that light blocks end once the estimate reaches local time (only the SIN → ADD → EBB "west" scenario changes: 1 block in five profiles, 2 in one).
+
+iPhone 17 Pro Max simulator (2026-12-09): added the new test trips. Trips list shows C as "continues into Entebbe → Singapore" and "follows on from Singapore → Entebbe", D's later legs likewise. C's first plan opens on Tue 8–Thu 10 and ends at the Fri 11 hand-off. Not seen on screen: the "Plan complete" card with "Go to next plan" (only shows after a plan ends; C1 ends in the future), D's Windhoek preparation, and the carried-in note in the details sheet. Side effect seen: the user's two real imported bookings on 10 Jan (XSP → SZB and SIN → KUL, a known overlapping pair) are now shown as one chain.

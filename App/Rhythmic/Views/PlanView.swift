@@ -250,6 +250,7 @@ struct DaySelector: View {
 /// What the plan says to do right now, and what comes next. Uses the real current time and
 /// shows plan times only (never the current clock time or location).
 struct CurrentActionCard: View {
+    @Environment(AppModel.self) private var model
     let plan: Plan
     let now: Date
 
@@ -270,6 +271,11 @@ struct CurrentActionCard: View {
                 if let sub = content.subtitle {
                     Text(sub).font(.caption).foregroundStyle(Palette.secondary)
                 }
+                if now >= plan.horizon.end, let nextID = plan.nextTripID {
+                    Button("Go to next plan") { model.select(tripID: nextID) }
+                        .font(.caption.weight(.semibold)).foregroundStyle(Palette.accent)
+                        .padding(.top, 6)
+                }
                 if let next = content.next {
                     Divider().overlay(Palette.line).padding(.vertical, 6)
                     HStack(spacing: 4) {
@@ -285,7 +291,7 @@ struct CurrentActionCard: View {
         .padding(.horizontal, 14).padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Palette.surface))
         .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(Palette.line))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: now >= plan.horizon.end && plan.nextTripID != nil ? .contain : .combine)
     }
 
     private struct Content { var icon: String; var title: String; var subtitle: String?; var next: Step? }
@@ -297,6 +303,10 @@ struct CurrentActionCard: View {
                            subtitle: nil, next: nextStep(after: plan.horizon.start.addingTimeInterval(-1), current: nil, items: all))
         }
         if now >= plan.horizon.end {
+            if let next = plan.nextTripTitle {
+                return Content(icon: "checkmark.circle", title: "Plan complete",
+                               subtitle: "Your \(next) plan carries on from here.", next: nil)
+            }
             return Content(icon: "checkmark.circle", title: "Plan complete",
                            subtitle: plan.strategy.afterPlanAdvice, next: nil)
         }
@@ -445,11 +455,14 @@ struct AboutPlan: View {
             Section {
                 Text("Rhythmic estimates your body clock from your usual sleep times. That's a rough starting point, not a measurement. It then times light, darkness, sleep and caffeine to help your clock move toward local time.")
                 Text("Three things get mixed up: body-clock timing, how much sleep you've had, and short-term alertness (from caffeine or light). They're related, but feeling alert doesn't mean your clock has adjusted.")
-                Text("The plan doesn't change if you miss sleep, and it doesn't know whether you followed it. If you're exhausted, rest. It shows two days after arrival; adjusting fully usually takes longer.")
+                Text("The plan doesn't change if you miss sleep, and it doesn't know whether you followed it. If you're exhausted, rest. It shows two days after your last arrival, and adjusting fully usually takes longer. When trips follow each other closely, each trip's plan hands over to the next.")
             }
             if let plan {
                 Section("Current plan") {
                     Text(summary(plan))
+                    if let previous = plan.previousTripTitle {
+                        Text("This plan carries on from your \(previous) plan. Your estimated body clock is carried over, not reset.").font(.footnote)
+                    }
                     ForEach(plan.warnings, id: \.self) { Text($0.message).font(.footnote) }
                 }
             }
@@ -475,7 +488,7 @@ struct AboutPlan: View {
             }
             #endif
             Section("Not included in this version") {
-                Text("Melatonin, adjusting after missed sleep, sleep tracking or wearables, live airline delays, and short trips where staying on home time is better.")
+                Text("Melatonin, adjusting after missed sleep, sleep tracking or wearables, and live airline delays.")
                     .font(.footnote)
             }
         }

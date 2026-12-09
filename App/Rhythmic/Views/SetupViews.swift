@@ -107,7 +107,7 @@ struct PreferencesView: View {
                         Button("Add test trips") { model.addTestTrips() }
                     }
                 } header: { Text("Testing") } footer: {
-                    Text("Real flights to compare with other apps: SQ 322 to London, BA 283 to Los Angeles, SQ 11 home via Tokyo in December; JL 712 + JL 786 to Honolulu in February. If you already added test trips, remove and add them again. Debug builds only.")
+                    Text("Test trips: SQ 322 to London and the QR trip to Entebbe and back in December (real flights); a made-up chain through Addis Ababa, Entebbe and Windhoek in January; JL 712 + JL 786 to Honolulu in February. If you already added test trips, remove and add them again. Debug builds only.")
                 }
                 #endif
 
@@ -255,9 +255,12 @@ struct TripsView: View {
     }
 
     /// Trips that need a body-clock shift, plus the trip whose plan is in use.
-    var mainTrips: [Trip] { model.upcomingTrips.filter { $0.needsShift || model.state.selectedTripID == $0.id } }
+    var mainTrips: [Trip] { model.upcomingTrips.filter { isMain($0) } }
+    func isMain(_ trip: Trip) -> Bool {
+        trip.needsShift || model.state.selectedTripID == trip.id || model.isChained(trip)
+    }
     /// Within ±3 h of the departure zone: tucked into a collapsed section.
-    var quietTrips: [Trip] { model.upcomingTrips.filter { !$0.needsShift && model.state.selectedTripID != $0.id } }
+    var quietTrips: [Trip] { model.upcomingTrips.filter { !isMain($0) } }
 
     @ViewBuilder
     func tripRow(_ trip: Trip) -> some View {
@@ -265,7 +268,7 @@ struct TripsView: View {
         Button {
             if !selected || model.plan == nil { model.select(trip: trip) }
             openPlan()
-        } label: { TripCard(trip: trip, status: status(trip, selected: selected), dimmed: !trip.needsShift) }
+        } label: { TripCard(trip: trip, status: status(trip, selected: selected), dimmed: !isMain(trip)) }
             .buttonStyle(.plain)
             .listRowBackground(Palette.surface)
             .swipeActions {
@@ -281,11 +284,16 @@ struct TripsView: View {
     func hasManual(_ trip: Trip) -> Bool { trip.segments.contains { $0.sources.contains { $0.kind == .manual } } }
 
     func status(_ trip: Trip, selected: Bool) -> String {
-        if !trip.needsShift, !selected || model.plan == nil {
+        if !isMain(trip) || (!trip.needsShift && !model.isChained(trip) && (!selected || model.plan == nil)) {
             let h = trip.zoneChangeHours
             return h == 0 ? "Same time zone · no shift needed" : "\(h > 0 ? "+" : "−")\(abs(h).formatted()) h · no shift needed"
         }
-        guard selected, let plan = model.plan, plan.tripID == trip.id else { return "View plan" }
+        guard selected, let plan = model.plan, plan.tripID == trip.id else {
+            let (previous, next) = model.chainNeighbours(of: trip)
+            if let previous { return "View plan · follows on from \(previous.cityTitle)" }
+            if let next { return "View plan · continues into \(next.cityTitle)" }
+            return "View plan"
+        }
         let now = Date()
         if now < plan.horizon.start {
             let days = Calendar.current.dateComponents([.day], from: now, to: plan.horizon.start).day ?? 0
