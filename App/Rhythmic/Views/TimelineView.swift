@@ -60,12 +60,13 @@ struct DayTimeline: View {
     private func sleepAfterMidnight(_ note: SleepAfterMidnight) -> some View {
         let block = plan.blocks.first { $0.kind == .sleep && $0.start == note.start }
         let flight = note.segment.map { " · on \($0.displayFlight)" } ?? ""
+        let city = plan.trip.clockCity(at: note.start)
         return Button { if let block { onSelectBlock(block) } } label: {
             VStack(alignment: .leading, spacing: 5) {
                 Rectangle().fill(Palette.line).frame(height: 1)
                 HStack(spacing: 5) {
                     Image(systemName: BlockKind.sleep.icon).font(.caption2.weight(.semibold)).foregroundStyle(BlockKind.sleep.color)
-                    Text("Sleep at \(TimeFmt.time(note.start, note.zoneID))\(flight)")
+                    Text("Sleep at \(TimeFmt.time(note.start, note.zoneID)) \(city) time\(flight)")
                         .font(.footnote.weight(.medium)).foregroundStyle(Palette.secondary)
                         .lineLimit(1).minimumScaleFactor(0.8)
                 }
@@ -73,7 +74,7 @@ struct DayTimeline: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Tonight's sleep starts after midnight, at \(TimeFmt.time(note.start, note.zoneID))\(note.segment.map { ", on flight \($0.displayFlight)" } ?? "")")
+        .accessibilityLabel("Tonight's sleep starts after midnight, at \(TimeFmt.time(note.start, note.zoneID)) \(city) time\(note.segment.map { ", on flight \($0.displayFlight)" } ?? "")")
         .accessibilityHint("Shows timing and details")
     }
 

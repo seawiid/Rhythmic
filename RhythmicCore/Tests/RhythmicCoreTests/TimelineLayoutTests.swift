@@ -203,7 +203,7 @@ struct TimelineLayoutTests {
 
     @Test("East across the date line (Tokyo → Honolulu): one long day for the date, never the same date twice")
     func dateLineEast() {
-        var p = Preferences.demo; p.homeZoneID = "Asia/Tokyo"
+        let p = Preferences.demo
         let t = Trip(id: "nrt-hnl", segments: [seg("nrt-hnl", "NRT", "HNL", dep: .init(2026, 6, 11, 21, 0), arr: .init(2026, 6, 11, 9, 0))])
         let pl = plan(t, p)
         let days = TimelineLayout.days(for: pl)

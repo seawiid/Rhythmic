@@ -339,9 +339,6 @@ struct BlockDetail: View {
                     row("Local", "\(TimeFmt.dayTime(block.start, sz)) – \(TimeFmt.dayTime(block.end, ez))"
                         + (sz == ez ? " (\(plan.trip.clockCity(at: block.start)))" : " (\(plan.trip.clockCity(at: block.start)) → \(plan.trip.clockCity(at: block.end)))"))
                     row("Length", TimeFmt.duration(block.span.duration))
-                    if plan.preferences.showHomeTime && (sz != plan.homeZoneID || ez != plan.homeZoneID) {
-                        row("Home", "\(TimeFmt.dayTime(block.start, plan.homeZoneID)) – \(TimeFmt.dayTime(block.end, plan.homeZoneID)) (\(TimeFmt.city(plan.homeZoneID)))")
-                    }
                 }
                 if !block.ruleIDs.isEmpty {
                     Section("Why?") {
@@ -414,9 +411,6 @@ struct FlightEventDetail: View {
                     Section("Connection") {
                         row("After", "\(TimeFmt.duration(s.departure.timeIntervalSince(p.arrival))) on the ground in \(city(p.destination))")
                     }
-                }
-                if plan.preferences.showHomeTime, event.zoneID != plan.homeZoneID {
-                    Section("Home time") { row("Home", "\(TimeFmt.dayTime(event.date, plan.homeZoneID)) (\(TimeFmt.city(plan.homeZoneID)))") }
                 }
                 Section {
                     Text(event.kind == .landing

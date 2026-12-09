@@ -7,7 +7,7 @@ import Testing
 @Suite("Rest first")
 struct RestFirstTests {
     static let prefs: Preferences = {
-        var p = Preferences.demo; p.homeZoneID = "Asia/Singapore"; p.preTravelShift = .standard; return p
+        var p = Preferences.demo; p.preTravelShift = .standard; return p
     }()
     static let london = Trip(id: "sin-lhr", segments: [seg("101", "SIN", "LHR", dep: .init(2026, 12, 5, 23, 30), arr: .init(2026, 12, 6, 5, 45))])
     static let laHome = Trip(id: "lax-sin", segments: [

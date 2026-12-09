@@ -75,7 +75,7 @@ struct RulesTuneUpTests {
          "preTravelShift":"gentle","showHomeTime":true}
         """
         let p = try JSONDecoder().decode(Preferences.self, from: Data(json.utf8))
-        #expect(p.homeZoneID == "Asia/Singapore")
+        #expect(p.bedtime == ClockTime(22, 0))
     }
 
     @Test("Night-time light text no longer claims the sun isn't up")

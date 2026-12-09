@@ -20,8 +20,7 @@ case .plan(let plan):
     plan.warnings.forEach { print("⚠︎ \($0.message)") }
     for b in plan.blocks {
         let local = "\(fmt(b.start, b.zoneID)) → \(fmt(b.end, plan.trip.zoneID(at: b.end)))"
-        let home = "\(fmt(b.start, plan.homeZoneID)) → \(fmt(b.end, plan.homeZoneID))"
-        print(String(format: "%-15@ %-16@ %@  [home %@]", b.kind.rawValue as NSString, b.title as NSString, local as NSString, home as NSString))
+        print(String(format: "%-15@ %-16@ %@", b.kind.rawValue as NSString, b.title as NSString, local as NSString))
     }
     print("\nNotifications:")
     for n in NotificationPlanner().transitions(for: plan) {
