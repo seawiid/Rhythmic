@@ -157,24 +157,36 @@ Branch `feature/melatonin`. This comes after Phase 3, because melatonin timing h
 
 It's opt-in and off by default: "I use melatonin". It adds timing advice only. The body-clock model keeps its fixed rates, because the app can't know whether a dose was taken.
 
-**Opus**, from the sources themselves, before any spec:
-- [ ] Phase-shifting use: low dose (about 0.5 mg) and its timing, from the melatonin PRC. Revell & Eastman 2005 Fig. 1 and 3 report about 50 min/day with morning light, against about 30–35 min/day with light alone. Check the underlying studies (Burgess 2003; Revell 2005; Lewy 1998).
-- [ ] Decide whether delays get any melatonin advice. A morning dose sedates, so it may be impractical.
-- [ ] Sleep-promoting use at local bedtime (Cochrane review; CDC Yellow Book).
-- [ ] Safety:
-  - interactions (e.g. anticoagulants, antiepileptics);
-  - pregnancy;
-  - no driving after a dose;
-  - supplement purity.
-- [ ] Legal status. Singapore treats it as prescription-only (to verify), and so do other countries. The wording must work everywhere, with a "check with your doctor" line.
-- [ ] Update `EVIDENCE.md`'s "Explicitly deferred" section.
+**Opus**, from the sources themselves, before any spec (done 2026-12-09):
+- [x] Phase-shifting use: the low dose (0.5 mg) and its timing, from the melatonin response curves (Burgess 2008, 2010; Revell 2006; Revell & Eastman 2005; Eastman & Burgess 2009; Lewy 1998 abstract only). Corrections to this plan:
+  - the 50 min/day is Revell 2006 Table 1 and Revell & Eastman 2005 **Fig. 3**, not Fig. 1;
+  - with light alone it's 34 min/day (placebo) or about 30 (no pill);
+  - Burgess 2010 is PMC2928909, not PMC2928905.
+- [x] Delays: the researchers leave melatonin out of westward plans (no evidence it adds to evening light; higher doses sedate). **User's choice:** a bedtime dose on westward nights too, as a sleep aid. By the curves it never pushes the clock the wrong way.
+- [x] Sleep-promoting use at local bedtime:
+  - Cochrane (0.5–5 mg near destination bedtime; less benefit westward);
+  - CDC 2026 (0.5–1 mg often enough, not above 5 mg);
+  - AASM 2007 (Standard);
+  - Chan 2021 meta-analysis (benefit both ways, high risk of bias).
+- [x] Safety: NCCIH, NHS, MedlinePlus (no driving for 4–5 h), Erland 2017 and Cohen 2023 (labels often wrong).
+- [x] Legal status: left out of the app (the user's decision). The cautions are general.
+- [ ] `EVIDENCE.md`'s "Explicitly deferred" section and the source-check section: written in the spec, applied in the build.
 
-**Sonnet:**
-- [ ] the preference;
-- [ ] a new block kind or a dose marker on the timeline;
+**Spec ready (2026-12-09):** `docs/specs/PHASE-5-MELATONIN.md`. Opus and the user made every decision, and the evidence is checked. A Sonnet session builds from the spec. Decisions:
+- one dose 30 min before bed (at sleep start on a night landing) on the nights in a bed after you land, while the body clock is still adjusting, **in both directions**;
+- no doses before the trip (except the afternoon test dose below), on flights, at stops under 2 days, or once the estimate reaches local time;
+- wording "a low dose: 0.5–1 mg is usually enough; don't take more than 5 mg";
+- cautions shown when the setting is turned on;
+- an **"Afternoon dose (test)"** setting (rule M3, the user wants to try it): on days the clock is moving earlier (after flying east, and eastward preparation days), one 0.5 mg dose about 4.5 h before the body clock's bedtime instead of the bedtime dose; never before midday; the user decides after testing whether to keep it;
+- nothing in the app about where melatonin is sold or prescription rules.
+
+**Sonnet** (from the spec):
+- [ ] the preference (decodes old saved data);
+- [ ] a `.melatonin` block kind, shown as a pill marker in the side lane;
 - [ ] reminders (pairs with Phase 4);
+- [ ] the afternoon test dose (M3);
 - [ ] tests;
-- [ ] a rules version bump.
+- [ ] rules version `rules-2026.12.6`.
 
 ---
 
@@ -183,6 +195,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 ### Before any public release
 - [ ] Remove the test trips (`App/Rhythmic/Services/TestTrips.swift` and the Testing section in `SetupViews.swift`) and `docs/TEST-TRIPS.md`.
 - [ ] Check that no tracked file or doc mentions other apps used for comparison.
+- [ ] Decide whether to keep the "Afternoon dose (test)" melatonin setting (M3) after testing it; if not, remove the setting and M3.
 - [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`). Include two points from the Phase 1 source check:
   - Khalsa 2003: the melatonin midpoint was about 4 h before waking, and the paper puts the low point (CBTmin) about 2 h after that midpoint, so about 2 h before waking. Eastman & Burgess 2009 give 3 to 4.5 h before waking. Rule C1 uses 3 h, inside the range the sources give.
   - The light switch-over may sit a little after the low point (Eastman & Burgess 2009; St Hilaire 2012; Revell & Eastman 2005 Fig. 1), so eastward "seek light" starting right at it may be slightly early.
