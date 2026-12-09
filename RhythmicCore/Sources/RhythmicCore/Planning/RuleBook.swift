@@ -23,7 +23,7 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.5"
+    public static let version = "rules-2026.12.7"
     static let reviewed = "2026-12-09"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
@@ -42,6 +42,18 @@ public enum RuleBook {
     static let lowden1998 = "Lowden & Åkerstedt 1998, Chronobiol Int 15(4):365–376 — https://doi.org/10.3109/07420529808998696"
     static let fda = "FDA, Spilling the Beans (2024) — https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much"
 
+    static let herxheimer2002 = "Herxheimer & Petrie 2002, Cochrane CD001520 — https://doi.org/10.1002/14651858.CD001520"
+    static let aasm2007 = "Morgenthaler et al. 2007, Sleep 30(11) — https://pmc.ncbi.nlm.nih.gov/articles/PMC2082098/"
+    static let burgess2008 = "Burgess, Revell & Eastman 2008, J Physiol 586(2) — https://pmc.ncbi.nlm.nih.gov/articles/PMC2375577/"
+    static let burgess2010 = "Burgess et al. 2010, J Clin Endocrinol Metab 95(7) — https://pmc.ncbi.nlm.nih.gov/articles/PMC2928909/"
+    static let revell2006 = "Revell et al. 2006, J Clin Endocrinol Metab 91(1) — https://pmc.ncbi.nlm.nih.gov/articles/PMC3841985/"
+    static let chan2021 = "Chan et al. 2021, Nutrients 13(3):961 — https://pmc.ncbi.nlm.nih.gov/articles/PMC8002180/"
+    static let nccih = "NCCIH, Melatonin: What You Need To Know — https://www.nccih.nih.gov/health/melatonin-what-you-need-to-know"
+    static let nhsMelatonin = "NHS, Melatonin — https://www.nhs.uk/medicines/melatonin/"
+    static let medlineplus = "MedlinePlus, Melatonin — https://medlineplus.gov/druginfo/natural/940.html"
+    static let erland2017 = "Erland & Saxena 2017, J Clin Sleep Med 13(2) — https://pmc.ncbi.nlm.nih.gov/articles/PMC5263083/"
+    static let cohen2023 = "Cohen et al. 2023, JAMA 329(16) — https://pmc.ncbi.nlm.nih.gov/articles/PMC10130950/"
+
     public static let all: [Rule] = [
         Rule(id: "S1", title: "Direction of shift",
              plainExplanation: "Travelling east usually means moving your body clock earlier; west, later. For very large eastward jumps the plan may move your clock later instead, because that can take a similar number of days.",
@@ -56,7 +68,7 @@ public enum RuleBook {
              assumptions: "Source-supported for not adapting on a short stay; CDC gives 2 days as an example, not a set threshold. Sleeping on local night and the optional light are product choices. The < 2 h threshold for 'small change' is a proposed default.",
              reviewed: reviewed),
         Rule(id: "S3", title: "Trips in a row",
-             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next, so every day has one answer.",
+             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next. A plan covers at most 2 days after its own landing: if the next trip's plan starts later than that, the days in between have no plan, and the next plan picks up from the carried estimate.",
              basis: .heuristic, sources: [cdc],
              evidenceType: "Product rule. No source covers chained trips; it follows from the average rates in rule C2.",
              assumptions: "Uses the C2 rates at each stop and holds during flights, connections and short stays. Direction at each stop is chosen by S1 from the carried estimate. A trip that leaves from somewhere the last one didn't land (a flight is missing) starts from usual sleep, because the body clock can't be known.",
@@ -163,9 +175,36 @@ public enum RuleBook {
              evidenceType: "Small lab study (n=5)",
              assumptions: "No specific shift per cup is modelled.",
              reviewed: reviewed),
+        Rule(id: "M1", title: "Melatonin at bedtime (only if you use it)",
+             plainExplanation: "If you use melatonin, the plan shows when to take it: 30 minutes before bed on the nights after you land, while your body clock is still catching up. After flying east, a bedtime dose falls in your body's early evening, so it helps you sleep and moves your clock earlier. After flying west it mainly helps you sleep. A low dose (0.5–1 mg) is usually enough; don't take more than 5 mg.",
+             basis: .sourceSupported, sources: [herxheimer2002, cdc, aasm2007, burgess2008, burgess2010, revell2005, sack2010, chan2021],
+             evidenceType: "Systematic review + clinical guideline + human melatonin phase-response studies",
+             assumptions: "Source-supported for a dose near bedtime at the destination (Cochrane; AASM, Standard; CDC). Proposed default for the 30 min lead, the nights chosen, and including westward nights. Advice only: the body-clock estimate still uses the C2 rates, because the app can't know whether a dose was taken. Eastward bedtime falls on the advance part of the melatonin response curve when the body clock is about 3–9 h behind; the curve positions are estimates from your usual sleep, and people vary (DLMO-to-bedtime ranged −0.3 to 5.8 h in Burgess 2010). Westward benefit is smaller (Cochrane), and the researchers who built these curves leave melatonin out of westward plans. No doses before the trip, on flights, at stops under 2 days, or once the estimate reaches local time. Not medical advice: check with a doctor or pharmacist.",
+             reviewed: reviewed),
+        Rule(id: "M2", title: "Melatonin cautions",
+             plainExplanation: MelatoninCaution.text,
+             basis: .sourceSupported, sources: [nccih, nhsMelatonin, medlineplus, erland2017, cohen2023, cdc],
+             evidenceType: "Official health information + product-testing studies",
+             assumptions: "The 4–5 h no-driving figure is from MedlinePlus; NHS gives no number.",
+             reviewed: reviewed),
+        Rule(id: "M3", title: "Afternoon melatonin dose (test setting)",
+             plainExplanation: "If you turn on the afternoon dose, then on days your body clock is moving earlier (after flying east, and the preparation days before an eastward trip) the plan shows one 0.5 mg dose about 4½ hours before your body clock's bedtime instead of the bedtime dose. Researchers use this timing to move the clock earlier. It's never before midday, and while your body clock is still far behind, the bedtime dose stays, because it already does the same job. This setting is being tested.",
+             basis: .sourceSupported, sources: [sack2010, revell2006, burgess2010, herxheimer2002],
+             evidenceType: "Human laboratory phase-shift studies",
+             assumptions: "Source-supported for the dose and timing when advancing (Eastman & Burgess 2009; Revell 2006; Burgess 2010 curve). Proposed default for using it after landing as well as before the trip, the 12:00 floor, the 30 min fallback margin, and one dose a day. The lab studies paired the afternoon dose with bright morning light and a sleep schedule moved 1 h a day before travel. The plan's preparation moves bedtime by at most 1 h, so the extra shift will be smaller. The body clock's bedtime is estimated from your usual bedtime and the plan's estimate, and people vary. The estimate still uses the C2 rates, so the plan doesn't show a faster adjustment. 0.5 mg can still make you sleepy (no driving for 4–5 h). Test setting: may change or be removed.",
+             reviewed: reviewed),
     ]
 
     public static func rule(_ id: String) -> Rule? { all.first { $0.id == id } }
+}
+
+/// The melatonin cautions (rule M2). One source of truth: the app's sheet and the plan pop-up show this text.
+public enum MelatoninCaution {
+    public static let paragraphs: [String] = [
+        "Melatonin isn't right for everyone. Check with a doctor or pharmacist before using it, especially if you're pregnant, trying to get pregnant or breastfeeding; if you have epilepsy, a bleeding disorder, an autoimmune condition, liver or kidney problems, or depression; or if you take any medicine (for example blood thinners such as warfarin, seizure medicines, fluvoxamine, sleeping pills, diabetes or blood-pressure medicines, medicines that suppress the immune system, or hormonal contraception or HRT). It isn't for children unless a doctor advises it.",
+        "It can make you sleepy. Don't drive or use machinery for 4–5 hours after a dose, or while you still feel sleepy, and avoid alcohol with it.",
+    ]
+    public static var text: String { paragraphs.joined(separator: "\n\n") }
 }
 
 /// Numeric parameters for a rule version. Changing any value requires bumping `RuleBook.version`.
@@ -215,6 +254,12 @@ public struct RuleParameters: Sendable {
 
     // rules-2026.12.4 (S3): the estimate counts as settled to a zone within this many hours.
     public var settledThresholdHours = 0.5
+
+    // rules-2026.12.6 (M1, M3): optional melatonin.
+    public var melatoninLeadMinutes = 30.0 // rules-2026.12.6 (M1)
+    public var melatoninAfternoonHoursBeforeBodyBed = 4.5 // M3
+    public var melatoninEarliestLocalMinutes = 12.0 * 60 // M3: never before midday
+    public var melatoninAfternoonMarginMinutes = 30.0 // M3: otherwise keep the bedtime dose
 
     public static let current = RuleParameters()
 }

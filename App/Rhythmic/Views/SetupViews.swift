@@ -31,12 +31,22 @@ struct PreferencesView: View {
 
     @State private var p: Preferences = .init(bedtime: ClockTime(23), wakeTime: ClockTime(7))
     @State private var loaded = false
+    /// Turning melatonin on shows the cautions first; the setting is only set once the traveller taps "Turn on".
+    @State private var showTurnOnSheet = false
+    @State private var showCautionsSheet = false
 
     var hasChanges: Bool { isOnboarding || model.preferences != p }
     var valid: Bool { p.sleepHours >= 4 && p.sleepHours <= 12 }
 
     var body: some View {
         Form {
+            if hasChanges && !isOnboarding {
+                Section {
+                    Label("Not saved yet. Tap Save to update your plan.", systemImage: "exclamationmark.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Palette.ink)
+                }
+            }
             Section {
                 DatePicker("Bedtime", selection: clock(\.bedtime), displayedComponents: .hourAndMinute)
                 DatePicker("Wake time", selection: clock(\.wakeTime), displayedComponents: .hourAndMinute)
@@ -68,6 +78,36 @@ struct PreferencesView: View {
             }
 
             if !isOnboarding {
+                Section {
+                    Toggle("I use melatonin", isOn: Binding(
+                        get: { p.usesMelatonin },
+                        set: { on in
+                            if on { showTurnOnSheet = true }
+                            else { p.usesMelatonin = false; p.melatoninAfternoonDose = false }
+                        }))
+                    if p.usesMelatonin {
+                        Button { showCautionsSheet = true } label: {
+                            HStack {
+                                Text("Melatonin cautions")
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .foregroundStyle(Palette.ink)
+                    }
+                } header: { Text("Melatonin") } footer: {
+                    Text("Off unless you use it. The plan then shows when to take it, at bedtime after you land. It doesn't change how fast your body clock is estimated to adjust.")
+                }
+
+                if p.usesMelatonin {
+                    Section {
+                        Toggle("Afternoon dose (test)", isOn: $p.melatoninAfternoonDose)
+                    } footer: {
+                        Text("For trips east. On days your body clock is moving earlier, including the days before you leave, the plan shows one 0.5 mg dose about 4½ hours before your body clock's bedtime instead of the bedtime dose. It can make you sleepy in the afternoon. Being tested: it may change or be removed.")
+                    }
+                }
+
                 if hasChanges {
                     Section {
                         Button("Save changes") { model.save(preferences: p) }.disabled(!valid)
@@ -133,6 +173,20 @@ struct PreferencesView: View {
             loaded = true
         }
         .onChange(of: model.preferences) { _, new in if let new { p = new } }
+        // Tell the tab bar whether there is something unsaved, so it can ask before leaving.
+        .onChange(of: p) { _, _ in if !isOnboarding { model.unsavedPreferences = hasChanges ? p : nil } }
+        // Discarding from the tab bar's question clears the pending edits: go back to what is saved.
+        .onChange(of: model.unsavedPreferences) { _, new in
+            if new == nil, !isOnboarding, let saved = model.preferences, p != saved { p = saved }
+        }
+        .sheet(isPresented: $showTurnOnSheet) {
+            MelatoninCautionsSheet(confirm: { p.usesMelatonin = true })
+                .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: $showCautionsSheet) {
+            MelatoninCautionsSheet(confirm: nil)
+                .presentationDetents([.medium, .large])
+        }
     }
 
     func clock(_ kp: WritableKeyPath<Preferences, ClockTime>) -> Binding<Date> {
@@ -144,6 +198,40 @@ struct PreferencesView: View {
                 let c = Calendar.current.dateComponents([.hour, .minute], from: d)
                 p[keyPath: kp] = ClockTime(c.hour ?? 0, c.minute ?? 0)
             })
+    }
+}
+
+/// The melatonin cautions (rule M2). With `confirm`, shown when the setting is turned on, with "Turn on" and
+/// "Cancel"; without it, a read-only copy opened from the setting's row.
+struct MelatoninCautionsSheet: View {
+    var confirm: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Melatonin cautions").font(.title2.weight(.bold)).foregroundStyle(Palette.ink)
+                Spacer()
+                if confirm == nil { Button("Done") { dismiss() }.font(.body.weight(.semibold)) }
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    ForEach(MelatoninCaution.paragraphs, id: \.self) { Text($0).font(.body).foregroundStyle(Palette.ink) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let confirm {
+                HStack(spacing: 12) {
+                    Button { dismiss() } label: { Text("Cancel").frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered)
+                    Button { confirm(); dismiss() } label: { Text("Turn on").frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent)
+                }
+                .controlSize(.large)
+            }
+        }
+        .padding(.horizontal, 22).padding(.top, 28).padding(.bottom, 12)
+        .tint(Palette.accent)
     }
 }
 

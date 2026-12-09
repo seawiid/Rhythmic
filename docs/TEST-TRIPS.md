@@ -98,3 +98,34 @@ Engine results (chain tests, usual sleep 22:00–05:00, gentle). They are model 
 Golden check: all single-trip plans for 7 sleep profiles are the same as at rules-2026.12.3, except that light blocks end once the estimate reaches local time (only the SIN → ADD → EBB "west" scenario changes: 1 block in five profiles, 2 in one).
 
 iPhone 17 Pro Max simulator (2026-12-09): added the new test trips. Trips list shows C as "continues into Entebbe → Singapore" and "follows on from Singapore → Entebbe", D's later legs likewise. C's first plan opens on Tue 8–Thu 10 and ends at the Fri 11 hand-off. Not seen on screen: the "Plan complete" card with "Go to next plan" (only shows after a plan ends; C1 ends in the future), D's Windhoek preparation, and the carried-in note in the details sheet. Side effect seen: the user's two real imported bookings on 10 Jan (XSP → SZB and SIN → KUL, a known overlapping pair) are now shown as one chain. Fixed after the PR 16 review: trips that overlap are no longer linked.
+
+## Melatonin (rules-2026.12.6, v0.6.0)
+
+Melatonin is off by default. These are the dose times with **I use melatonin** on (usual sleep 22:00–05:00, gentle pre-shift). They are timing advice from the model, not medical advice and not predictions. All are local times at the stop.
+
+| Trip | Bedtime doses (default) | With "Afternoon dose (test)" on |
+|---|---|---|
+| A1 SIN → LHR | Sun 6 and Mon 7 Dec 20:30, Tue 8 Dec 21:30 London (30 min before the model's bedtime) | Not used (the trip goes west, so the body clock moves later) |
+| C, Singapore → Entebbe → Singapore | Fri 11 Dec 00:55 (landing night, taken in bed), Fri 11 and Sat 12 Dec 21:30 Entebbe, Mon 14 Dec 23:30, Tue 15 Dec 23:15, Wed 16 Dec 22:15 Singapore | Entebbe nights unchanged (west). Singapore nights move to Mon 14 Dec 22:07, Tue 15 Dec 21:07, Wed 16 Dec 20:10 |
+| D, Africa chain (Jan 2027) | Trip 1: Thu 7 Jan 21:15, Fri 8 Jan 21:30 Entebbe. Trip 2: Sat 9 Jan 21:30. Trip 3: none (nothing to shift). Trip 4: Mon 18 Jan 23:30, Tue 19 Jan 23:15, Wed 20 Jan 22:15 Singapore | Windhoek preparation before trip 4: Fri 15 Jan 17:00, Sat 16 Jan 16:30. Singapore nights as in C |
+
+Not tested: B (Honolulu, February 2027) has no melatonin result written down; the engine tests cover it only through the golden profiles.
+
+Engine checks (`MelatoninTests.swift`, nine groups, each run across the seven golden sleep profiles): with melatonin off there are no melatonin blocks and the reminders are unchanged; doses sit at the start of a ground night after landing, once a night, only while the clock is moving; doses change no other block; reminders (a dose leads a merged bedtime reminder; the landing-night reminder fires in bed); saved preferences from before 0.6.0 still load; the afternoon dose follows each traveller's own bedtime. The exact lists above are asserted for the 22:00–05:00 profile.
+
+iPhone 17 Pro Max simulator (2026-12-09), trip C: the pill marker sits in the caffeine lane at the dose time (Fri 11 at the bedtime dose, Mon 14 at 23:30). With the afternoon dose on, Tue 15 shows it at about 21:10 and Wed 16 at about 20:10, as in the table. Tapping a pill opens the pop-up with the dose text and a Cautions disclosure. Settings: the "I use melatonin" switch opens the cautions sheet and only "Turn on" sets it; Cancel leaves it off; "Afternoon dose (test)" shows only when melatonin is on. Turned off again, no pill remains on any day. "How this plan works" lists the Melatonin line and legend entry only when it is on. Not seen on screen: notification delivery (the simulator can't show scheduled reminders; the reminder text is checked in the engine tests).
+
+## rules-2026.12.7 — plan length
+
+A plan covers 2 days before its first flight and at most 2 days after its own landing. If a later trip is linked to it but starts days afterwards, the days in between have no plan and the next plan starts at its own preparation days (the carried body-clock estimate still passes on).
+
+Seen before the change: the Windhoek → Addis Ababa → Singapore test trip (D4, lands Mon 18 Jan) showed Fri 15 to Sat 23 Jan, 9 days, because it is linked to a real Singapore → Guangzhou booking on Mon 25 Jan whose preparation starts Sat 23. Now it shows Fri 15 to Wed 20 Jan, 6 days. Checked in the engine (`PlanLengthTests.swift`, four sleep profiles, chains A, C, D and D plus a later trip) and in the iPhone 17 Pro Max simulator. Chains A, C and D without a later trip are unchanged.
+
+## Gap days (rules-2026.12.7)
+
+When a plan ends 2 days after landing and the next plan in the chain starts later, the days between have no plan. Two things cover them:
+
+- **The plan's note** gives the advice for the direction of that stop, as the last plan of a chain does: how far the body clock may still be from local time, then the after-plan advice, then when the next plan starts. After a westward stop (SIN → LHR, 4 Mar 2027, then LHR → SIN on 11 Mar) it says daylight in the late afternoon and evening and dim early mornings; after Windhoek → Singapore it says morning daylight and dim evenings.
+- **The Now card** says "Between plans", with the ended plan's after-plan advice and "Your <next> plan starts <day>", and no "Up next". The notice "Your plan has ended, so Rhythmic moved on…" is reworded in the gap to "Your <plan> plan has ended. Your <next> plan starts <day>." because the next plan is not running yet.
+
+Not seen on screen: the simulator uses the real date, and these gaps are in the future. The Now-card choice (`LiveTrip.gapPlan`) is covered by engine tests across four sleep profiles: in the gap it returns the ended plan, and it returns nothing while the first plan runs or once the second has started. The app builds with the card change.

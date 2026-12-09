@@ -1,4 +1,4 @@
-# Evidence → rules (rule version `rules-2026.12.5`)
+# Evidence → rules (rule version `rules-2026.12.7`)
 
 Source of truth in code: `RhythmicCore/Sources/RhythmicCore/Planning/RuleBook.swift` (text + metadata) and `RuleParameters` (numbers). Changing any number requires bumping `RuleBook.version`. Every plan stores the rule version it was generated with.
 
@@ -36,7 +36,7 @@ Good sleep comes first. Light timing does most of the body-clock shifting; sleep
 |---|---|---|---|---|
 | S1 | Direction: advance east, delay west. For eastward changes, pick the direction with fewer estimated days (advance at 1 h/day vs delay at 1.5 h/day). Crossover ≈ 9.6 h, so ≥ 10 h east → delay. | Proposed default | CDC Yellow Book (rates); circadian travel review (PMC2829880) | Geography alone isn't a validated rule. Shifts ≥ 10 h show an "uncertain" warning. |
 | S2 | Stops under 2 days: the plan doesn't try to move the body clock to local time. Sleep stays on local night within the Z1 limits, caffeine times protect it, and light advice is optional only ("Light helpful"), pointing toward the next stop of 2+ days. Changes < 2 h: follow local time, no circadian light windows. | Source-supported for "don't adapt under ~2 days" (CDC; Lowden & Åkerstedt 1998); sleeping on local night and the optional light are product choices; the 2 h threshold is proposed | CDC Yellow Book; Lowden & Åkerstedt 1998 | CDC gives "e.g. less than 2 days", an example rather than a set threshold. Lowden & Åkerstedt (19 flight attendants, 50 h layover): retaining home-base sleep hours "may reduce jet lag during layover"; cited for "don't shift", not for the sleep times. |
-| S3 | Trips in a row share one estimate of the body clock. At every stop of 2 days or more it aims for local time; whatever isn't done when the traveller leaves carries into the next trip, and S1 picks the direction at the next stop from that estimate. Each trip keeps its own plan; the earlier plan ends where the next begins. A trip that leaves from somewhere the last one didn't land isn't linked. (rules-2026.12.4) | Heuristic | — (no source covers chained trips; follows from C2) | Uses the C2 rates at each stop. Holds during flights, connections and short stays. Hand-off at the later of the next trip's first preparation day and the day after the last arrival; if that falls during a ground sleep, at the end of that sleep (rules-2026.12.5). Overlapping trips aren't linked (rules-2026.12.5). |
+| S3 | Trips in a row share one estimate of the body clock. At every stop of 2 days or more it aims for local time; whatever isn't done when the traveller leaves carries into the next trip, and S1 picks the direction at the next stop from that estimate. Each trip keeps its own plan; the earlier plan ends where the next begins. A trip that leaves from somewhere the last one didn't land isn't linked. (rules-2026.12.4) | Heuristic | — (no source covers chained trips; follows from C2) | Uses the C2 rates at each stop. Holds during flights, connections and short stays. Hand-off at the later of the next trip's first preparation day and the day after the last arrival; if that falls during a ground sleep, at the end of that sleep (rules-2026.12.5). Overlapping trips aren't linked (rules-2026.12.5). A plan covers at most 2 days after its own landing (the end of the 3rd local day); if the next trip's preparation starts later, the days in between have no plan and the next plan starts at its preparation (rules-2026.12.7). |
 | C1 | Estimated body-clock minimum (Tmin) = habitual wake − 3 h. | Heuristic | CDC: "approximately 2–4 hours prior to habitual wake time" | Not a measurement. Worse with irregular sleep, recent travel, or alarms. |
 | C2 | After arrival at a stop of 2 days or more, the estimated clock moves 1 h/day (advance) or 1.5 h/day (delay) until it reaches local time. No movement is assumed during travel or at stops under 2 days. | Source-supported (population averages) | CDC Yellow Book | Used only to position windows and the end-of-plan residual. Never shown as a prediction. Applies at every stop of 2 days or more. |
 | P1 | Preparation days (2): sleep moves 30 min/day (default "gentle") or 60 min/day, same duration, **capped at 1 h total**. Never before 21:00 or up before 04:00. The model assumes the clock follows, which needs light (see right). | Source-supported (CDC 1 h/day for 2–3 days); 30 min default is proposed | CDC; Eastman et al. 2005 (2 h/day ≈ 1 h/day advance [1.8 vs 1.5 h, n.s.], worse sleep-log measures); Revell & Eastman 2005 (Fig. 3) | Moving bedtime ≠ the clock moving equally. Eastman used ~5000 lux intermittent morning light, which our users won't reproduce. Revell & Eastman 2005 Fig. 3: 1 h/day earlier sleep moved the clock only ~10 min/day in dim light, ~30–35 min/day with bright light after waking; without light expect less shift than the plan shows. Only applies when the estimated clock has settled to local time by the start of the preparation days (always true for the first trip in a row). |
@@ -54,9 +54,12 @@ Good sleep comes first. Light timing does most of the body-clock shifting; sleep
 | K1 | Caffeine permitted (users only) until 8 h before main sleep (10 h if sensitive), then "avoid". | Proposed default | CDC (sample schedule: stop 6 h before bed); Gardiner 2025 (n = 23 young men; 400 mg disrupted sleep even at 12 h; 100 mg showed no significant effect at 4 h); FDA (400 mg/day reference, not a target) | 8 h is more conservative than CDC's example and isn't a universal threshold. Dose matters but isn't tracked. Non-users are never told to start. |
 | K2 | No caffeine in the hour before an optional nap window. | Proposed default | — | — |
 | K3 | Context: evening caffeine delayed circadian timing in a small study, so there's no evening caffeine. No "minutes shifted per cup" is modelled. | Source-supported | Burke 2015 (n = 5; ~200 mg 3 h before bed → ~40 min delay) | — |
+| M1 | Melatonin at bedtime, only if the traveller opted in: one dose 30 min before sleep (at sleep start on a night landing) on the nights in a bed after landing at a stop of 2+ days, while the plan is still moving the body clock, in both directions. No doses before the trip, on flights or layovers, at stops under 2 days, or once the estimate reaches local time. Advice only: the C2 rates are unchanged. (rules-2026.12.6) | Source-supported for a dose near bedtime at the destination; proposed default for the 30 min lead, the nights chosen and including westward nights | Cochrane (Herxheimer & Petrie 2002); AASM 2007 (Standard); CDC 2026; Burgess 2008, 2010; Revell & Eastman 2005; PMC2829880; Chan 2021 | Eastward bedtime falls on the advance part of the curve when the body clock is about 3–9 h behind (our reading, not stated by the authors); people vary (DLMO-to-bedtime −0.3 to 5.8 h). Westward benefit is smaller, and the researchers who built the curves leave melatonin out of westward plans. Not medical advice. |
+| M2 | The melatonin cautions: shown when the setting is turned on and in each dose's details. Pregnancy and breastfeeding, epilepsy, blood thinners and other medicines, children; sleepiness (no driving or machinery for 4–5 h); alcohol; supplement content can differ from the label. | Source-supported | NCCIH 2024; NHS (reviewed 2026-11-06); MedlinePlus (reviewed 2026-12-03); Erland & Saxena 2017; Cohen 2023; CDC | The 4–5 h figure is from MedlinePlus; NHS gives no number. |
+| M3 | **Test setting.** Afternoon dose: on days the plan is moving the body clock earlier (stop nights after flying east, and eastward preparation days) one 0.5 mg dose about 4.5 h before the body clock's bedtime, instead of the bedtime dose. Never before 12:00 local, never in a flight or sleep, one dose a day. If it isn't at least 30 min before the bedtime dose would be, the bedtime dose stays (stop nights) or there is no dose (preparation days). (rules-2026.12.6) | Source-supported for the dose and timing when advancing; proposed default for using it after landing and before the trip, the 12:00 floor, the 30 min margin and one dose a day | Eastman & Burgess 2009 (PMC2829880); Revell 2006; Burgess 2010; Cochrane | The lab studies paired the dose with bright morning light and a 1 h/day earlier sleep schedule; the plan's preparation moves bedtime by at most 1 h, so the extra shift will be smaller. The body clock's bedtime is an estimate. The estimate still uses the C2 rates. May change or be removed. |
 
 ## Explicitly deferred
-- **Melatonin:** dosing and timing differ for sleep-promoting vs phase-shifting effects. Contraindications and product quality need a separate review. The 2002 Cochrane review is old. Not in v1.
+- **Melatonin on flights**: not in v0.6.0.
 - **Missed-sleep adaptation, sleep logging, wearables.**
 
 ## Source check (2026-11-16)
@@ -123,3 +126,59 @@ Prompted by A1: the plan had an early riser (usual 22:00–05:00) sleep 03:00–
 - **Lowden & Åkerstedt 1998**, Chronobiol Int 15(4):365–376, doi 10.3109/07420529808998696 (abstract via Europe PMC; full text not read): 19 flight attendants, Copenhagen → Los Angeles (−9 h), 50 h layover, flown twice: local sleep times vs home-base sleep hours. Jet lag and sleepiness were much lower during the layover with home-base hours, but not after getting home. The authors say retaining home-base sleep "may reduce jet lag during layover". Supports not adapting on a ~2-day stop; Rhythmic still sleeps on local night for practicality (a product choice), so it's cited for "don't shift", not for the sleep times.
 - **Eastman & Burgess 2009** (PMC2829880, already cited): no guidance on short or back-to-back trips. One worked example (9-day trip) keeps a slightly earlier schedule while away to make the return easier. Noted, **not adopted**: stops of 2+ days adjust fully to local time.
 - **No source** gives a rule for 2–4 day stops or chained trips. Carrying the estimate between trips (S3) is a heuristic that follows from C2.
+
+## Source check (2026-12-09, melatonin, rules-2026.12.6)
+Read directly unless marked. "Abstract only" and "via summary" items aren't relied on for any number the app shows.
+
+**Timing curves (how melatonin moves the clock)**
+- **Burgess, Revell & Eastman 2008**, J Physiol 586(2):639–647, PMC2375577 (full text). 3 mg, 3 days. Peak advance 4.6 h before the melatonin onset (DLMO), "in the afternoon"; peak delay 11.1 h after it, "shortly after the usual time of morning awakening". "A dead zone of minimal phase shift (less than 0.5 h) starting at about the DLMO and continuing through the first half of sleep." "If 3 mg of exogenous melatonin is taken just prior to usual bedtime, as a sleep aid, there are minimal phase advances of less than 0.5 h in 3 days." Melatonin near the end of sleep "could inadvertently delay the circadian clock". Erratum (J Physiol 586(6):1777) not read.
+- **Burgess, Revell, Molina & Eastman 2010**, J Clin Endocrinol Metab 95(7):3325–3331, **PMC2928909** (full text; the earlier plan's PMC2928905 is a different paper). 0.5 mg: advance peak 3.3 h before DLMO, delay trough 13.6 h after. 0.5 mg "shows minimal phase shifts from about the time of the baseline DLMO to about the time of habitual wake". "Both PRCs show that taking melatonin at bedtime, as a sleep aid, will have a relatively minor effect on circadian phase." DLMO-to-bedtime averaged 2.7 h but ranged −0.3 to 5.8 h.
+- **Revell et al. 2006**, J Clin Endocrinol Metab 91(1):54–59, PMC3841985 (author manuscript). Sleep advanced 1 h/day, morning bright light, afternoon melatonin: 3-day advance 1.7 h placebo, 2.5 h with 0.5 mg, 2.6 h with 3 mg; Table 1, 34 / 50 / 52 min/day. No significant sleepiness difference; the authors recommend 0.5 mg.
+- **Revell & Eastman 2005**, J Biol Rhythms 20(4):353–365, PMC3841977 (author manuscript). "For 6 time zones east, bedtime in the new time zone is 6 h earlier, and thus taking melatonin at that time coincides with the maximum phase advance." With more or fewer zones the bedtime dose falls "at less optimal times". Fig. 3 (bar chart, read approximately): about 12 min/day in dim light, about 30–34 with intermittent bright light, about 50 with light plus 0.5 mg. The text says "almost 1 h/day". (Corrects the earlier plan, which put the 50 min/day in Fig. 1; Fig. 1 is the light and melatonin curves.) No westward melatonin advice.
+- **Eastman & Burgess 2009**, Sleep Med Clin 4(2):241–255, PMC2829880. Advancing: "Take the 0.5 mg dose 2 h before the DLMO, 4.5 h before sleep or 9 h before the Tmin." "Melatonin taken 1 or 2 hours before usual sleep onset and in the first half of the usual sleep episode will not greatly phase shift the clock." Westward: left out of the plan, because "we have no experimental evidence that it would increase the phase delay produced by the bright light before bed", and 3 mg "could make him sleepy".
+- **Lewy et al. 1998**, Chronobiol Int 15(1):71–83 (abstract only): the melatonin curve "appears to be about 12h out of phase with the PRC to light". Not cited for numbers.
+- **Burgess et al. 2003**, J Biol Rhythms 18(4):318–328, PMC1262683: 3-day advance 0.6 h in dim light, 1.5 h with intermittent bright light, 2.1 h continuous (light only, no melatonin).
+- **Our reading, not stated by the authors:**
+  - Bedtime is about DLMO + 2.5–3 h. With the body clock r hours behind local time (eastward), local bedtime falls at about DLMO + 2.75 − r. That is the advance part of the curve for r of about 3 to 9 h, which is where the plan advances (S1 switches to moving later at 9.6 h).
+  - Westward, local bedtime falls at DLMO + 2.75 + r: the low-effect zone, or the start of the delay part for large r. Never the advance part.
+  - So a bedtime dose never works against the plan's direction.
+
+**Melatonin for sleep after flying**
+- **Herxheimer & Petrie 2002**, Cochrane Database Syst Rev CD001520 (current abstract via PMC8958662; status on the Cochrane Library couldn't be opened; last search 2008):
+  - "taken close to the target bedtime at the destination (10pm to midnight), decreased jet‐lag from flights crossing five or more time zones";
+  - "Daily doses of melatonin between 0.5 and 5mg are similarly effective, except that people fall asleep faster and sleep better after 5mg than 0.5mg. Doses above 5mg appear to be no more effective";
+  - "The benefit is likely to be greater the more time zones are crossed, and less for westward flights";
+  - taken "early in the day, it is liable to cause sleepiness and delay adaptation";
+  - "people with epilepsy, and patients taking warfarin may come to harm".
+  - It recommends melatonin for adults crossing 5 or more zones; "Travellers crossing 2‐4 time zones can also use it if need be."
+- **CDC Yellow Book 2026, Jet Lag Disorder** (read in full):
+  - "0.5–1 mg is often sufficient to produce a circadian shift. It is not recommended to take high-dose melatonin (>5mg)";
+  - "taking it at the wrong time can increase misalignment";
+  - "taking melatonin when endogenous melatonin is high (body clock time 12–5 a.m.) is not as effective";
+  - eastward figure: "Take melatonin 90 min before bed";
+  - arrival tips, eastward: "Take melatonin prior to bedtime (there is limited data on how melatonin interacts with other medications)";
+  - the amount "may vary from what is printed on the label".
+- **Morgenthaler et al. 2007 (AASM practice parameters)**, Sleep 30(11):1445–1459, PMC2082098 (abstract + AASM summary PDF): "Melatonin administered at the appropriate time is indicated to reduce symptoms of jet lag and improve sleep following travel across multiple time zones." Level: **Standard**. (Body text read via summary: doses 0.5–10 mg at bedtime; two westward trials of 12+ zones found benefit.)
+- **Chan, Wang & Allman-Farinelli 2021**, Nutrients 13(3):961, PMC8002180 (full text). Meta-analysis: less self-reported jet lag eastbound (SMD −0.76, 5 studies) and westbound (−0.66, 4 studies). "Most studies examining melatonin were classified as having a high risk of bias"; no recommendation made.
+
+**Safety**
+- **NCCIH, Melatonin: What You Need To Know** (May 2024):
+  - short-term use "appears to be safe for most people", and long-term safety "is lacking";
+  - mild side effects: headache, dizziness, nausea, sleepiness;
+  - "people with epilepsy and those taking blood thinner medications need to be under medical supervision";
+  - pregnant or nursing: see a provider first;
+  - children: speak with a provider first;
+  - may stay active longer in older people.
+- **MedlinePlus, Melatonin** (reviewed 12/03/2026; licensed text, so paraphrase only):
+  - don't drive or use machinery for 4–5 hours after taking it (the only source giving a number);
+  - avoid in pregnancy, while trying to conceive, and while breastfeeding;
+  - interactions include anticoagulants and warfarin, anticonvulsants, fluvoxamine, sedatives, diabetes and blood-pressure medicines, immunosuppressants, and birth-control pills;
+  - may worsen depression and bleeding disorders.
+- **NHS, Melatonin** (reviewed 6 Nov 2026; paraphrased):
+  - don't drive, cycle or use machinery after taking it, and wait until you no longer feel sleepy;
+  - may not suit people with epilepsy, liver or kidney problems, or autoimmune conditions;
+  - not usually used in pregnancy or breastfeeding;
+  - interactions include warfarin, fluvoxamine, carbamazepine, sleeping pills, the combined pill, HRT and NSAIDs;
+  - avoid alcohol.
+- **Erland & Saxena 2017**, J Clin Sleep Med 13(2):275–281, PMC5263083: 31 supplements, content −83% to +478% of the label; more than 71% not within 10% of the label; 26% contained serotonin.
+- **Cohen et al. 2023**, JAMA 329(16):1401–1402, PMC10130950: 25 gummies, 74–347% of the label, one with none; 22 of 25 mislabelled.

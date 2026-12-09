@@ -121,7 +121,7 @@ struct PlanView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        CurrentActionCard(plan: model.livePlan ?? plan, now: clock, viewedTripID: plan.tripID)
+                        CurrentActionCard(plan: model.livePlan ?? plan, now: clock, viewedTripID: plan.tripID, gapAfter: model.gapPlan)
                             .padding(.top, 8)
                             .id("top")
                         // Only critical warnings take space here; the rest are in the plan's details.
@@ -283,6 +283,8 @@ struct CurrentActionCard: View {
     let now: Date
     /// The trip open on screen: when it isn't the live trip, the card says which trip it is about.
     var viewedTripID: String?
+    /// The plan that has just ended when now falls in the gap before `plan` starts.
+    var gapAfter: Plan?
 
     struct Step { var title: String; var icon: String; var date: Date }
 
@@ -334,6 +336,11 @@ struct CurrentActionCard: View {
 
     private var content: Content {
         let all = TimelineLayout.mainLane(plan, in: plan.horizon)
+        if now < plan.horizon.start, let ended = gapAfter, ended.horizon.end <= now {
+            let day = TimeFmt.day(plan.horizon.start, plan.trip.clockZoneID(at: plan.horizon.start))
+            return Content(icon: "calendar", title: "Between plans",
+                           subtitle: "\(ended.strategy.afterPlanAdvice) Your \(plan.trip.title) plan starts \(day).", next: nil)
+        }
         if now < plan.horizon.start {
             return Content(icon: "calendar", title: "Plan starts \(TimeFmt.day(plan.horizon.start, plan.trip.clockZoneID(at: plan.horizon.start)))",
                            subtitle: nil, next: nextStep(after: plan.horizon.start.addingTimeInterval(-1), current: nil, items: all))
@@ -411,6 +418,15 @@ struct BlockDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(block.detail)
                         .font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                    if block.kind == .melatonin {
+                        DisclosureGroup("Cautions") {
+                            Text(MelatoninCaution.text)
+                                .font(.callout).foregroundStyle(Palette.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 6)
+                        }
+                        .font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
+                    }
                     if let r = block.recommendedMinutes {
                         Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
                             .font(.callout.weight(.medium)).foregroundStyle(Palette.secondary)
@@ -485,6 +501,8 @@ struct FlightEventDetail: View {
 
 struct AboutPlan: View {
     var plan: Plan?
+    private var usesMelatonin: Bool { plan?.preferences.usesMelatonin ?? false }
+    private var afternoonDose: Bool { usesMelatonin && (plan?.preferences.melatoninAfternoonDose ?? false) }
 
     var body: some View {
         List {
@@ -502,8 +520,16 @@ struct AboutPlan: View {
                     ForEach(plan.warnings, id: \.self) { Text($0.message).font(.footnote) }
                 }
             }
+            if usesMelatonin {
+                Section("Melatonin") {
+                    Text("Melatonin: 30 minutes before bed on the nights after you land, while your body clock catches up.").font(.footnote)
+                    if afternoonDose {
+                        Text("Afternoon dose (test): on days your body clock is moving earlier, one 0.5 mg dose about 4½ hours before your body clock's bedtime instead.").font(.footnote)
+                    }
+                }
+            }
             Section("Reading the timeline") {
-                ForEach([BlockKind.prioritizeLight, .lightHelpful, .nap, .reduceLight, .sleep, .caffeineOK, .caffeineAvoid], id: \.self) { k in
+                ForEach([BlockKind.prioritizeLight, .lightHelpful, .nap, .reduceLight, .sleep, .caffeineOK, .caffeineAvoid] + (usesMelatonin ? [.melatonin] : []), id: \.self) { k in
                     Label { Text(k.legendLabel).font(.footnote) } icon: { KindIcon(kind: k) }
                 }
                 Text("Blocks are drawn to scale. A window, such as a 3-hour nap window, means a short nap any time within it, not 3 hours of sleep. Coffee OK means permitted, not a cue to keep drinking.")
@@ -524,7 +550,7 @@ struct AboutPlan: View {
             }
             #endif
             Section("Not included in this version") {
-                Text("Melatonin, adjusting after missed sleep, sleep tracking or wearables, and live airline delays.")
+                Text("Adjusting after missed sleep, sleep tracking or wearables, and live airline delays.")
                     .font(.footnote)
             }
         }

@@ -352,6 +352,9 @@ struct Builder {
         // Caffeine (rules K1, K2, K3)
         if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps + restSpans) }
 
+        // Melatonin (rules M1, M3): timing advice, only for a traveller who opted in.
+        if prefs.usesMelatonin { blocks += melatoninBlocks(sleeps: sleeps) }
+
         // Flights (context)
         for s in trip.segments {
             blocks.append(PlanBlock(id: "flight-\(s.id)", kind: .flight, start: s.departure, end: s.arrival,
@@ -376,11 +379,21 @@ struct Builder {
             guard let night = groundSleeps.first(where: { $0.start < b && b < $0.end }) else { return b }
             return min(night.end, trips[k + 1].departure)
         }
+        // A plan covers at most `postArrivalDays` full days after its own last arrival. If the next trip's
+        // preparation starts later than that, the days in between have no plan; the next plan still starts
+        // at its preparation and carries the body-clock estimate on.
+        let ends = trips.indices.map { k -> Date in
+            guard k < n - 1 else { return horizon.end }
+            let cap = Zone.startOfLocalDay(trips[k].arrival, trips[k].destinationZoneID, addingDays: params.postArrivalDays + 1)
+            return min(boundaries[k], cap)
+        }
         return trips.indices.map { k in
-            let span = TimeSpan(k == 0 ? horizon.start : boundaries[k - 1], k == n - 1 ? horizon.end : boundaries[k])
+            let span = TimeSpan(k == 0 ? horizon.start : boundaries[k - 1], ends[k])
             let mine = Set(trips[k].segments.map(\.id))
             var blocks = all.compactMap { blk -> PlanBlock? in
                 if blk.kind == .flight { return blk.segmentID.map(mine.contains) == true ? blk : nil }
+                // A dose is never cut in two: it stays whole in the plan that holds its start.
+                if blk.kind == .melatonin { return span.contains(blk.start) ? blk : nil }
                 guard let c = blk.span.intersection(span) else { return nil }
                 var x = blk; x.start = c.start; x.end = c.end; return x
             }
@@ -395,7 +408,7 @@ struct Builder {
 
             var plan = Plan(id: planID(slice: k), ruleVersion: RuleBook.version, tripID: trips[k].id, tripFingerprint: trips[k].fingerprint,
                             preferences: prefs, trip: trips[k], horizon: span, strategy: strat, blocks: blocks,
-                            warnings: warnings(slice: k, strategy: strat, boundaries: boundaries))
+                            warnings: warnings(slice: k, strategy: strat, boundaries: boundaries, ends: ends))
             if k > 0 {
                 plan.previousTripID = trips[k - 1].id; plan.previousTripTitle = trips[k - 1].title
                 plan.startMisalignmentHours = (track.misalignment(zone: trips[k].originZoneID, at: span.start) * 10).rounded() / 10
@@ -405,7 +418,7 @@ struct Builder {
         }
     }
 
-    func warnings(slice k: Int, strategy strat: PlanStrategy, boundaries: [Date]) -> [PlanWarning] {
+    func warnings(slice k: Int, strategy strat: PlanStrategy, boundaries: [Date], ends: [Date]) -> [PlanWarning] {
         let stop = track.stops[k]
         var w: [PlanWarning] = []
         if stop.isShort {
@@ -427,7 +440,18 @@ struct Builder {
                 : "This plan carries on from \(prev). At the start your body clock is estimated to be close to local time."))
         }
         if k < trips.count - 1 {
-            w.append(.init(severity: .info, message: "Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID)) and carries on from here."))
+            let next = "Your \(trips[k + 1].title) plan starts \(Self.dayLabel(boundaries[k], trips[k + 1].originZoneID))"
+            if ends[k] < boundaries[k] {
+                // The plan ends before the next one starts: say how the traveller stands and what to do until then,
+                // the same way the last plan of a chain does, so the advice follows the direction of this stop.
+                var m = "This plan covers \(params.postArrivalDays) days after arrival."
+                if strat.direction != .none && strat.estimatedResidualAtEndHours >= 0.5 {
+                    m += " Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. \(strat.afterPlanAdvice)"
+                }
+                w.append(.init(severity: .info, message: "\(m) \(next) and carries on from there."))
+            } else {
+                w.append(.init(severity: .info, message: "\(next) and carries on from here."))
+            }
         } else if strat.direction != .none && strat.estimatedResidualAtEndHours >= 0.5 {
             w.append(.init(severity: .info, message: "This plan covers \(params.postArrivalDays) days after arrival. Using population averages, your body clock may still be about \(Self.fmtH(strat.estimatedResidualAtEndHours)) h from local time when it ends. \(strat.afterPlanAdvice)"))
         }
@@ -566,6 +590,72 @@ struct Builder {
                 return block(kind, piece, title: "Light helpful", detail: "Ordinary bright indoor light is fine. Optional.", optional: true, rules: ["L1", "L2"])
             }
         }
+    }
+
+    // MARK: Melatonin (rules M1, M3)
+
+    /// Doses for the final ground sleeps. Advice only: the body-clock estimate doesn't change.
+    func melatoninBlocks(sleeps: [SleepPiece]) -> [PlanBlock] {
+        let afternoon = prefs.melatoninAfternoonDose
+        let flights = trip.segments
+        var out: [PlanBlock] = []
+        for s in sleeps {
+            // Only nights in a bed after landing (Z1): not preparation nights, nights at home, or sleep on a flight.
+            guard s.segmentID == nil, s.rules.contains("Z1") else { continue }
+            // Only while the plan is still moving the body clock, at a stop of 2 days or more.
+            let (sign, gentle) = track.lightState(at: s.span.start)
+            guard sign != 0, !gentle else { continue }
+            let stop = track.stops.last { $0.arrival <= s.span.start }
+            if afternoon, sign > 0, let stop,
+               let t = afternoonDoseTime(night: s, zone: stop.zoneID, notBefore: stop.arrival, sleeps: sleeps, flights: flights) {
+                out.append(afternoonBlock(at: t))
+                continue
+            }
+            if s.rules.contains("Z4") {
+                out.append(block(.melatonin, TimeSpan(s.span.start, s.span.start.adding(minutes: 15)), title: "Melatonin",
+                                 detail: "Take it once you're in bed: a low dose, 0.5–1 mg is usually enough. Don't drive for 4–5 h after.",
+                                 rules: ["M1", "M2"]))
+            } else {
+                out.append(block(.melatonin, TimeSpan(s.span.start.adding(minutes: -params.melatoninLeadMinutes), s.span.start), title: "Melatonin",
+                                 detail: "Take it now, 30 min before bed: a low dose, 0.5–1 mg is usually enough. Don't drive for 4–5 h after.",
+                                 rules: ["M1", "M2"]))
+            }
+        }
+        // Eastward preparation nights at home (M3 only): the bedtime has moved earlier.
+        if afternoon {
+            for s in sleeps where s.segmentID == nil && s.rules.contains("P1") {
+                guard let k = trips.indices.first(where: { s.span.start < trips[$0].departure }),
+                      let p = track.p1[k], p.sign > 0, p.step > 0,
+                      !track.lightState(at: s.span.start).gentle else { continue }
+                if let t = afternoonDoseTime(night: s, zone: trips[k].originZoneID, notBefore: nil, sleeps: sleeps, flights: flights) {
+                    out.append(afternoonBlock(at: t))
+                }
+            }
+        }
+        return out
+    }
+
+    /// M3: about 4.5 h before the body clock's bedtime for this night, never before 12:00 local. Nil when it
+    /// doesn't fit (then the bedtime dose stays, or on a preparation night there's no dose).
+    func afternoonDoseTime(night s: SleepPiece, zone: String, notBefore arrival: Date?, sleeps: [SleepPiece], flights: [FlightSegment]) -> Date? {
+        let evening = Zone.startOfLocalDay(s.span.start.adding(hours: -12), zone)
+        let m = track.misalignment(zone: zone, at: s.span.start)
+        let bodyBed = self.s.usualBedtime(on: evening, zone: zone).adding(hours: m)
+        let raw = bodyBed.adding(hours: -params.melatoninAfternoonHoursBeforeBodyBed)
+        let t = max(raw, localInstant(evening, zone, minutes: params.melatoninEarliestLocalMinutes))
+        guard t <= s.span.start.adding(minutes: -(params.melatoninLeadMinutes + params.melatoninAfternoonMarginMinutes)) else { return nil }
+        if let a = arrival, !(a < t) { return nil }
+        if flights.contains(where: { $0.span.contains(t) }) { return nil }
+        if sleeps.contains(where: { $0.span.contains(t) }) { return nil }
+        let previousEnd = sleeps.filter { $0.segmentID == nil && $0.span.end <= s.span.start }.map(\.span.end).max()
+        if let e = previousEnd, !(t > e) { return nil }
+        return t
+    }
+
+    func afternoonBlock(at t: Date) -> PlanBlock {
+        block(.melatonin, TimeSpan(t, t.adding(minutes: 15)), title: "Melatonin",
+              detail: "Take 0.5 mg now, about 4½ hours before your body clock's bedtime. This low dose helps move your clock earlier. It can make you sleepy: don't drive for 4–5 h after.",
+              rules: ["M3", "M2"])
     }
 
     // MARK: Naps

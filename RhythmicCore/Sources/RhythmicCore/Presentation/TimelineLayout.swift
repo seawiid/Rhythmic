@@ -290,11 +290,19 @@ public enum TimelineLayout {
         return out.sorted { $0.span.start < $1.span.start }
     }
 
+    /// The side lane: coffee blocks, then melatonin doses. A dose is a marker, not a window: it is kept
+    /// whatever its length, shown only on the day it starts, and listed last so it is drawn above any
+    /// coffee block it overlaps.
     public static func caffeineLane(_ plan: Plan, in span: TimeSpan) -> [LaneItem] {
-        plan.blocks.filter { $0.kind.lane == .caffeine }
+        let blocks = plan.blocks.filter { $0.kind.lane == .caffeine }
+        let coffee = blocks.filter { $0.kind != .melatonin }
             .compactMap { b in b.span.intersection(span).map { LaneItem(block: b, span: $0) } }
             .filter { $0.span.duration >= 60 }
             .sorted { $0.span.start < $1.span.start }
+        let doses = blocks.filter { $0.kind == .melatonin && span.contains($0.start) }
+            .map { LaneItem(block: $0, span: TimeSpan($0.start, min($0.end, span.end))) }
+            .sorted { $0.span.start < $1.span.start }
+        return coffee + doses
     }
 
     // MARK: Labels

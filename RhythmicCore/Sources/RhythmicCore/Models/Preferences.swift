@@ -27,13 +27,36 @@ public struct Preferences: Codable, Hashable, Sendable {
     public var caffeine: CaffeineHabit
     public var caffeineSensitive: Bool
     public var preTravelShift: PreTravelShift
+    /// Opt-in melatonin timing advice (rule M1). Off by default; the plan is then exactly what it was without it.
+    public var usesMelatonin: Bool
+    /// Test setting (rule M3): an afternoon dose on days the body clock is moving earlier. Only counts while
+    /// `usesMelatonin` is on.
+    public var melatoninAfternoonDose: Bool
 
     public init(bedtime: ClockTime, wakeTime: ClockTime,
                 caffeine: CaffeineHabit = .regular,
-                caffeineSensitive: Bool = false, preTravelShift: PreTravelShift = .gentle) {
+                caffeineSensitive: Bool = false, preTravelShift: PreTravelShift = .gentle,
+                usesMelatonin: Bool = false, melatoninAfternoonDose: Bool = false) {
         self.bedtime = bedtime; self.wakeTime = wakeTime
         self.caffeine = caffeine; self.caffeineSensitive = caffeineSensitive
         self.preTravelShift = preTravelShift
+        self.usesMelatonin = usesMelatonin; self.melatoninAfternoonDose = melatoninAfternoonDose
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case bedtime, wakeTime, caffeine, caffeineSensitive, preTravelShift, usesMelatonin, melatoninAfternoonDose
+    }
+
+    /// Saved data from older versions has no melatonin keys: they decode as off. Unknown old keys are ignored.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        bedtime = try c.decode(ClockTime.self, forKey: .bedtime)
+        wakeTime = try c.decode(ClockTime.self, forKey: .wakeTime)
+        caffeine = try c.decode(CaffeineHabit.self, forKey: .caffeine)
+        caffeineSensitive = try c.decode(Bool.self, forKey: .caffeineSensitive)
+        preTravelShift = try c.decode(PreTravelShift.self, forKey: .preTravelShift)
+        usesMelatonin = try c.decodeIfPresent(Bool.self, forKey: .usesMelatonin) ?? false
+        melatoninAfternoonDose = try c.decodeIfPresent(Bool.self, forKey: .melatoninAfternoonDose) ?? false
     }
 
     /// Habitual sleep opportunity in hours (handles bedtimes after midnight).

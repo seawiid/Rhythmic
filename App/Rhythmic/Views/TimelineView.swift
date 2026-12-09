@@ -167,9 +167,17 @@ struct DayTimeline: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             ZStack(alignment: .top) {
                 ForEach(caffeine) { item in
-                    BlockCell(item: item, past: item.span.end <= now, caffeine: true) { onSelectBlock(item.block) }
-                        .frame(height: max(1, y(item.span.end) - y(item.span.start) - 2))
-                        .offset(y: y(item.span.start) + 1)
+                    if item.block.kind == .melatonin {
+                        // A dose is a marker at its exact time, drawn above any coffee block. Its tap area
+                        // is as tall as the smallest block the lane shows (one hour).
+                        DoseMarker(block: item.block, past: item.span.end <= now) { onSelectBlock(item.block) }
+                            .frame(height: pointsPerHour)
+                            .offset(y: y(item.span.start) + 1)
+                    } else {
+                        BlockCell(item: item, past: item.span.end <= now, caffeine: true) { onSelectBlock(item.block) }
+                            .frame(height: max(1, y(item.span.end) - y(item.span.start) - 2))
+                            .offset(y: y(item.span.start) + 1)
+                    }
                 }
             }
             .frame(width: caffeineWidth)
@@ -301,6 +309,30 @@ private struct BlockCell: View {
         if let sub = block.displaySubtitle { s += ", \(sub)" }
         if block.isOptional { s += ", optional" }
         return s
+    }
+}
+
+/// A melatonin dose: a compact pill with just the icon. The pill sits at the top of a taller tap area.
+private struct DoseMarker: View {
+    let block: PlanBlock
+    let past: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(block.kind.fill)
+                    .frame(height: 26)
+                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(block.kind.ink.opacity(0.35), lineWidth: 1))
+                    .overlay { KindIcon(kind: block.kind, tint: block.kind.ink).font(.caption.weight(.semibold)) }
+                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(past ? 0.72 : 1)
+        .accessibilityLabel("Melatonin, \(TimeFmt.time(block.start, block.zoneID))")
+        .accessibilityHint("Shows the dose and cautions")
     }
 }
 

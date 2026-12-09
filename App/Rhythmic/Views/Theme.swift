@@ -62,6 +62,7 @@ extension BlockKind {
         case .reduceLight: Color(0xE5E7EB, 0x2B2E35)
         case .caffeineOK: Color(0xEADCCB, 0x4A3E31)
         case .caffeineAvoid: Color(0xF0EFED, 0x23262C)
+        case .melatonin: Color(0xE6E0F2, 0x3A3350)
         case .flight: Palette.line
         }
     }
@@ -75,6 +76,7 @@ extension BlockKind {
         case .reduceLight: Color(0x3D4450, 0xC9CED8)
         case .caffeineOK: Color(0x6E5236, 0xE9D3B4)
         case .caffeineAvoid: Color(0x7A7F87, 0x9AA0AA)
+        case .melatonin: Color(0x5B4B8A, 0xC9BCF0)
         case .flight: Palette.secondary
         }
     }
@@ -87,6 +89,7 @@ extension BlockKind {
         case .sleep: Color(0x2F3B5C, 0x8E9CD0)
         case .nap: Color(0x7472A6, 0xB4B2E0)
         case .caffeineOK, .caffeineAvoid: Color(0x8A6845, 0xD8B98F)
+        case .melatonin: Color(0x5B4B8A, 0xC9BCF0)
         case .reduceLight, .flight: Palette.secondary
         }
     }
@@ -100,6 +103,7 @@ extension BlockKind {
         case .reduceLight: "lamp.desk"
         case .caffeineOK: "cup.and.saucer.fill"
         case .caffeineAvoid: "cup.and.saucer"
+        case .melatonin: "pills.fill"
         case .flight: "airplane"
         }
     }
@@ -113,6 +117,7 @@ extension BlockKind {
         case .reduceLight: "Keep light low"
         case .caffeineOK: "Coffee OK"
         case .caffeineAvoid: "No caffeine"
+        case .melatonin: "Melatonin"
         case .flight: "Flight"
         }
     }
@@ -129,6 +134,7 @@ extension PlanBlock {
         case .sleep: "Sleep"
         case .caffeineOK: "Coffee OK"
         case .caffeineAvoid: "No caffeine"
+        case .melatonin: "Melatonin"
         case .flight: title
         }
     }
@@ -150,7 +156,7 @@ extension PlanBlock {
             if title == "Wind down" { return "Wind down" }
             return segmentID != nil ? "Shade down, eye mask" : nil
         case .sleep: return segmentID != nil ? "On the flight" : nil
-        case .lightHelpful, .caffeineOK, .caffeineAvoid, .flight: return nil
+        case .lightHelpful, .caffeineOK, .caffeineAvoid, .melatonin, .flight: return nil
         }
     }
 }
