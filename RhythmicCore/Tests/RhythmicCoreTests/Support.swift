@@ -99,3 +99,38 @@ enum TestTripsData {
         leg("b2", "NRT", "HNL", (2027, 2, 10, 21, 20), (2027, 2, 10, 9, 15)),
     ])
 }
+
+extension TestTripsData {
+    // Trip C: the real SIN ⇄ EBB trip, 10–14 Dec 2026.
+    static let c1 = Trip(id: "c1", segments: [
+        leg("c1-1", "SIN", "DOH", (2026, 12, 10, 10, 15), (2026, 12, 10, 13, 20)),
+        leg("c1-2", "DOH", "EBB", (2026, 12, 10, 18, 30), (2026, 12, 10, 23, 55)),
+    ])
+    static let c2 = Trip(id: "c2", segments: [
+        leg("c2-1", "EBB", "DOH", (2026, 12, 13, 17, 30), (2026, 12, 13, 22, 35)),
+        leg("c2-2", "DOH", "SIN", (2026, 12, 14, 2, 20), (2026, 12, 14, 14, 55)),
+    ])
+    // Trip D: made-up African chain, Jan 2027 (plausible times, not a real booking).
+    static let d1 = Trip(id: "d1", segments: [
+        leg("d1-1", "SIN", "ADD", (2027, 1, 7, 0, 45), (2027, 1, 7, 6, 30)),
+        leg("d1-2", "ADD", "EBB", (2027, 1, 7, 8, 30), (2027, 1, 7, 10, 35)),
+    ])
+    static let d2 = Trip(id: "d2", segments: [leg("d2", "EBB", "ADD", (2027, 1, 11, 15, 20), (2027, 1, 11, 17, 30))])
+    static let d3 = Trip(id: "d3", segments: [leg("d3", "ADD", "WDH", (2027, 1, 14, 9, 0), (2027, 1, 14, 13, 10))])
+    static let d4 = Trip(id: "d4", segments: [
+        leg("d4-1", "WDH", "ADD", (2027, 1, 17, 14, 0), (2027, 1, 17, 21, 30)),
+        leg("d4-2", "ADD", "SIN", (2027, 1, 17, 23, 55), (2027, 1, 18, 15, 30)),
+    ])
+    static let chainA = [a1, a2, a3]
+    static let chainC = [c1, c2]
+    static let chainD = [d1, d2, d3, d4]
+}
+
+func plans(_ trips: [Trip], _ prefs: Preferences = .demo) -> [Plan] {
+    trips.map { t in
+        guard case .plan(let p) = Planner().makePlan(trips: trips, tripID: t.id, preferences: prefs) else {
+            fatalError("expected a plan for \(t.title)")
+        }
+        return p
+    }
+}

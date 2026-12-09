@@ -23,8 +23,8 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.3"
-    static let reviewed = "2026-11-30"
+    public static let version = "rules-2026.12.4"
+    static let reviewed = "2026-12-09"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
     static let eastman2005 = "Eastman et al. 2005, Sleep 28(1) — https://pmc.ncbi.nlm.nih.gov/articles/PMC1249488/"
@@ -39,6 +39,7 @@ public enum RuleBook {
     static let duffy1999 = "Duffy et al. 1999, J Investig Med 47(3) — https://pmc.ncbi.nlm.nih.gov/articles/PMC8530273/"
     static let waterhouse2007 = "Waterhouse et al. 2007, Lancet 369:1117–1129 — https://doi.org/10.1016/S0140-6736(07)60529-7"
     static let revell2005 = "Revell & Eastman 2005, J Biol Rhythms 20(4) — https://pubmed.ncbi.nlm.nih.gov/16077154/"
+    static let lowden1998 = "Lowden & Åkerstedt 1998, Chronobiol Int 15(4):365–376 — https://doi.org/10.3109/07420529808998696"
     static let fda = "FDA, Spilling the Beans (2024) — https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much"
 
     public static let all: [Rule] = [
@@ -48,11 +49,17 @@ public enum RuleBook {
              evidenceType: "Clinical guidance + review; direction threshold is our calculation from CDC population averages",
              assumptions: "Choose the direction with fewer estimated days at 1 h/day (advance) vs 1.5 h/day (delay). Crossover ≈ 9.6 h east. Geography alone is not a validated decision rule; flagged as uncertain for shifts ≥ 10 h.",
              reviewed: reviewed),
-        Rule(id: "S2", title: "Short trips and small changes",
-             plainExplanation: "For trips shorter than about 2 days, CDC suggests staying on home time. Rhythmic v1 doesn't build that kind of plan yet and will tell you so. Time changes under 2 hours get a simple local-time plan.",
-             basis: .sourceSupported, sources: [cdc],
-             evidenceType: "Clinical guidance",
-             assumptions: "Return detection needs both flights imported. The < 2 h threshold for 'small change' is a proposed default.",
+        Rule(id: "S2", title: "Short stays and small changes",
+             plainExplanation: "If you're somewhere for under 2 days, the plan doesn't try to move your body clock to local time. You still sleep on local night, within the usual limits, and the caffeine times protect that sleep. Any light advice is optional and points toward your next longer stop. Time changes under 2 hours get a simple local-time plan.",
+             basis: .sourceSupported, sources: [cdc, lowden1998],
+             evidenceType: "Clinical guidance (for short trips, e.g. less than 2 days, avoid adapting) + a small field study of airline crew on a 50 h layover",
+             assumptions: "Source-supported for not adapting on a short stay; CDC gives 2 days as an example, not a set threshold. Sleeping on local night and the optional light are product choices. The < 2 h threshold for 'small change' is a proposed default.",
+             reviewed: reviewed),
+        Rule(id: "S3", title: "Trips in a row",
+             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next, so every day has one answer.",
+             basis: .heuristic, sources: [cdc],
+             evidenceType: "Product rule. No source covers chained trips; it follows from the average rates in rule C2.",
+             assumptions: "Uses the C2 rates at each stop and holds during flights, connections and short stays. Direction at each stop is chosen by S1 from the carried estimate. A trip that leaves from somewhere the last one didn't land (a flight is missing) starts from usual sleep, because the body clock can't be known.",
              reviewed: reviewed),
         Rule(id: "C1", title: "Estimated body-clock low point",
              plainExplanation: "Your body clock's low point is estimated as about 3 hours before your usual wake time. It's an estimate from your habits, not a measurement.",
@@ -64,19 +71,19 @@ public enum RuleBook {
              plainExplanation: "After arrival, the plan assumes an average adjustment of about 1 hour per day when moving earlier and 1.5 hours per day when moving later. Individuals vary; this only positions the light windows.",
              basis: .sourceSupported, sources: [cdc],
              evidenceType: "Clinical guidance (population averages)",
-             assumptions: "Not an individual prediction. No adjustment is assumed while travelling.",
+             assumptions: "Not an individual prediction. No adjustment is assumed while travelling. Applies at every stop of 2 days or more. Holds during flights, connections and stops under 2 days.",
              reviewed: reviewed),
         Rule(id: "P1", title: "Shift sleep before you travel",
              plainExplanation: "On the two preparation days, bedtime and wake time move a little toward the destination while keeping your usual amount of sleep. The total move is at most 1 hour, so you set off rested rather than short of sleep. The light windows on these days matter: moving bedtime alone shifts your body clock much less.",
              basis: .sourceSupported, sources: [cdc, eastman2005, revell2005],
              evidenceType: "Clinical guidance (1 h/day for 2–3 days) + small lab study",
-             assumptions: "Eastman 2005: 2 h/day gave no significantly larger advance than 1 h/day and worsened some sleep-log measures. Default 30 min/day ('gentle') is a proposed, more conservative choice. Rest first: the total pre-trip move is capped at 1 h (CDC allows up to 1 h/day for 2–3 days), and never before 21:00 or after an alarm before 04:00. Pre-trip shifting is a small share of a large time change; light after arrival does most of the work. The plan assumes the clock follows the sleep shift. That needs light: moving sleep 1 h/day earlier moved the clock only ~10 min/day in dim light, but ~30–35 min/day with bright light after waking (Revell & Eastman 2005, Fig. 3). Without the light, expect less pre-trip shift than the plan shows.",
+             assumptions: "Eastman 2005: 2 h/day gave no significantly larger advance than 1 h/day and worsened some sleep-log measures. Default 30 min/day ('gentle') is a proposed, more conservative choice. Rest first: the total pre-trip move is capped at 1 h (CDC allows up to 1 h/day for 2–3 days), and never before 21:00 or after an alarm before 04:00. Pre-trip shifting is a small share of a large time change; light after arrival does most of the work. The plan assumes the clock follows the sleep shift. That needs light: moving sleep 1 h/day earlier moved the clock only ~10 min/day in dim light, but ~30–35 min/day with bright light after waking (Revell & Eastman 2005, Fig. 3). Without the light, expect less pre-trip shift than the plan shows. Only when the estimated body clock has settled to local time by the start of the preparation days (always true for the first trip in a row).",
              reviewed: reviewed),
         Rule(id: "L1", title: "Timing of light",
              plainExplanation: "Light after your body clock's low point moves it earlier; light before it moves it later. So the plan schedules bright light on one side and keeps light low for about 6 hours on the other, depending on which way you need to shift.",
              basis: .sourceSupported, sources: [cdc, khalsa2003, stHilaire2012, revell2005, waterhouse2007, serkh2014, sack2010],
              evidenceType: "Clinical guidance, human light-response studies, review, published model",
-             assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate.",
+             assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate. Windows follow the direction the estimate is moving now, and stop once it reaches local time. At stops under 2 days only optional light is shown.",
              reviewed: reviewed),
         Rule(id: "L2", title: "Daylight vs bright light",
              plainExplanation: "When the sun is up where you are, the plan suggests daylight outdoors. Otherwise it suggests bright indoor light. A phone or laptop screen is not equivalent to daylight. Never look at the sun, and don't reduce visibility while driving or doing anything safety-critical.",
@@ -94,7 +101,7 @@ public enum RuleBook {
              plainExplanation: "Each night keeps your usual sleep length and stays on local night. After arrival, bedtime is at most 2 hours from your usual one, never before 21:00, and you never get up before 04:00 unless a flight needs it. Light timing does the rest of the shifting.",
              basis: .proposedDefault, sources: [cdc, sack2010],
              evidenceType: "Guidance principle; the step sizes are our defaults",
-             assumptions: "Bedtime = usual local bedtime moved toward the body clock by (estimated gap − 2 h earlier shift / 3 h later shift), capped at 2 h, in 15 min steps. The 21:00 / 04:00 guardrails limit a shift but never move your own usual times. CDC advises timing sleep to the destination time zone; the 2 h cap and guardrails are product choices.",
+             assumptions: "Bedtime = usual local bedtime moved toward the body clock by (estimated gap − 2 h earlier shift / 3 h later shift), capped at 2 h, in 15 min steps. The 21:00 / 04:00 guardrails limit a shift but never move your own usual times. CDC advises timing sleep to the destination time zone; the 2 h cap and guardrails are product choices. 'Toward the body clock' uses the estimate carried from earlier trips.",
              reviewed: reviewed),
         Rule(id: "Z2", title: "Sleep on flights",
              plainExplanation: "The plan doesn't rely on sleeping on a flight during your biological daytime. Main sleep on a flight is only planned during your biological night, and only when the flight takes the place of a night in bed (see Z5).",

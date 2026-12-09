@@ -10,6 +10,6 @@ let package = Package(
     targets: [
         .target(name: "RhythmicCore", resources: [.copy("Resources/airports.tsv"), .copy("Resources/AIRPORTS-LICENSE.txt")]),
         .executableTarget(name: "rhythmic-cli", dependencies: ["RhythmicCore"]),
-        .testTarget(name: "RhythmicCoreTests", dependencies: ["RhythmicCore"]),
+        .testTarget(name: "RhythmicCoreTests", dependencies: ["RhythmicCore"], exclude: ["Golden"]),
     ]
 )
