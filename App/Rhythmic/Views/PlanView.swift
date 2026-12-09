@@ -144,7 +144,13 @@ struct PlanView: View {
         }
         .background(Palette.background)
         .onReceive(tick) { clock = $0 }
-        .sheet(item: $selectedBlock) { BlockDetail(block: $0).presentationDetents([.medium]) }
+        .sheet(item: $selectedBlock) {
+            BlockDetail(block: $0)
+                // About a third of the screen; can be pulled up if the text is long or the type is large.
+                .presentationDetents([.fraction(0.34), .medium])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Palette.surface)   // solid, not see-through
+        }
         .sheet(item: $selectedEvent) { FlightEventDetail(event: $0, trip: plan.trip, plan: plan).presentationDetents([.medium, .large]) }
     }
 
@@ -349,21 +355,27 @@ struct BlockDetail: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
-                Label { Text(block.displayTitle).font(.title3.weight(.semibold)) } icon: { KindIcon(kind: block.kind) }
-                Text(block.detail)
-                if let r = block.recommendedMinutes {
-                    Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Label { Text(block.displayTitle).font(.title2.weight(.bold)) } icon: { KindIcon(kind: block.kind) }
+                Spacer()
+                Button("Done") { dismiss() }.font(.body.weight(.semibold))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(20)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { dismiss() } }
+            .foregroundStyle(Palette.ink)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(block.detail)
+                        .font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                    if let r = block.recommendedMinutes {
+                        Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
+                            .font(.callout.weight(.medium)).foregroundStyle(Palette.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .padding(.horizontal, 22).padding(.top, 22).padding(.bottom, 12)
+        .background(Palette.surface)
     }
 }
 
