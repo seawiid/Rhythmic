@@ -12,7 +12,10 @@ struct AppState: Codable {
     var googleSegments: [ImportedSegment] = []
     var googleLastFetched: Date?
     var googleCalendarIDs: [String] = []
+    /// The trip whose plan is open on screen. Follows the live trip unless the user opens another from Trips.
     var selectedTripID: String?
+    /// The live trip last time it was chosen, to notice when it changes.
+    var liveTripID: String?
     var plan: Plan?
     var remindersEnabled = false
 }

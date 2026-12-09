@@ -13,6 +13,11 @@ final class AppModel {
     /// Real iOS permission, refreshed whenever reminders sync (app launch and each return to foreground).
     var notificationAuthorization: UNAuthorizationStatus = .notDetermined
     var isBusy = false
+    /// The live trip's plan (rule: the plan covering now, else the next trip that needs a shift). The Now card
+    /// and the reminders follow it, whichever trip the user is looking at. Not saved: rebuilt on launch.
+    private(set) var livePlan: Plan?
+    /// When the live choice must be made again: the end of the live plan, or the start of the next one.
+    @ObservationIgnored private var liveValidUntil: Date?
     var importError: String?
     let google = GoogleCalendarClient()
 
@@ -148,17 +153,37 @@ final class AppModel {
         persist()
     }
 
-    func clearPlan() {
-        state.selectedTripID = nil
-        state.plan = nil
+    /// Chooses the live trip again if time has moved past the end of the live plan (or onto the start of the
+    /// next one). Cheap to call often. When the live trip changes, the plan on screen follows it.
+    func refreshLiveIfNeeded(now: Date = Date()) {
+        guard let until = liveValidUntil, now >= until else { return }
+        reconcilePlan(announce: false)
         persist()
-        Task { await syncReminders() }
+    }
+
+    /// Picks the live trip. If it is a different trip from last time, the plan on screen moves to it (the user
+    /// can still open any other trip from Trips until the live trip changes again).
+    private func updateLive(_ prefs: Preferences, now: Date = Date()) {
+        let live = LiveTrip.choose(trips: allTrips, preferences: prefs, now: now)
+        livePlan = live
+        liveValidUntil = live.map { $0.horizon.start > now ? $0.horizon.start : $0.horizon.end }
+        guard live?.tripID != state.liveTripID else { return }
+        state.liveTripID = live?.tripID
+        if let id = live?.tripID, state.selectedTripID != id {
+            state.selectedTripID = id
+            state.plan = nil
+        }
     }
 
     /// Regenerate when the itinerary, preferences or rule version changed. Missed-sleep
     /// adjustment is intentionally NOT implemented in v1.
     private func reconcilePlan(announce: Bool) {
-        guard let prefs = state.preferences, let tripID = state.selectedTripID else { return }
+        guard let prefs = state.preferences else { return }
+        updateLive(prefs)
+        guard let tripID = state.selectedTripID else {
+            Task { await syncReminders() }   // no plan on screen, but the live trip may still need reminders
+            return
+        }
         guard itinerary.trips.contains(where: { $0.id == tripID }) else {
             if state.plan != nil {
                 state.plan = nil
@@ -232,17 +257,10 @@ final class AppModel {
         await refreshFeed()
     }
 
-    /// The selected plan and the plans that carry on from it, so reminders continue past the hand-off.
+    /// The live plan and the plans that carry on from it, so reminders continue past the hand-off.
     private var reminderPlans: [Plan] {
-        guard var plan = state.plan else { return [] }
-        guard let prefs = state.preferences else { return [plan] }
-        var out = [plan]
-        let trips = allTrips
-        while let nextID = plan.nextTripID, out.count < 8,
-              case .plan(let next) = Planner().makePlan(trips: trips, tripID: nextID, preferences: prefs) {
-            out.append(next); plan = next
-        }
-        return out
+        guard let live = livePlan, let prefs = state.preferences else { return [] }
+        return LiveTrip.following(live, trips: allTrips, preferences: prefs)
     }
 
     func syncReminders() async {
