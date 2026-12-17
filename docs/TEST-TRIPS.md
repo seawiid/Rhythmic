@@ -129,3 +129,32 @@ When a plan ends 2 days after landing and the next plan in the chain starts late
 - **The Now card** says "Between plans", with the ended plan's after-plan advice and "Your <next> plan starts <day>", and no "Up next". The notice "Your plan has ended, so Rhythmic moved on…" is reworded in the gap to "Your <plan> plan has ended. Your <next> plan starts <day>." because the next plan is not running yet.
 
 Not seen on screen: the simulator uses the real date, and these gaps are in the future. The Now-card choice (`LiveTrip.gapPlan`) is covered by engine tests across four sleep profiles: in the gap it returns the ended plan, and it returns nothing while the first plan runs or once the second has started. The app builds with the card change.
+
+## Real trip C — flown 10–17 Dec 2026 (first field check)
+
+The user flew trip C and kept a sleep diary. This is the first time a Rhythmic plan has been compared with a real trip rather than with another app. One traveller, one trip, no measurement of the body clock: treat it as a field note, not as validation.
+
+Compared against: chain C at rules-2026.12.7, usual sleep 22:00–05:00, gentle pre-shift, melatonin on. The traveller took melatonin on every night of the trip (the diary records only the 14th; he confirmed the rest afterwards).
+
+| Night | Plan | Diary |
+|---|---|---|
+| Fri 11 Dec, Entebbe | Sleep 00:55–07:00 (Z4, landing 23:55) | In bed 03:00, up 05:00–05:30 |
+| Sat 12 Dec, Entebbe | Sleep 22:00–05:00 | Asleep ~21:00–23:00, then ~23:15; woke 02:00, up 03:40. **Lights on at 04:00** |
+| Sun 13 Dec, Entebbe | Sleep 22:00–05:00 | Asleep 22:30, woke 03:00, up 04:00 |
+| Mon 14 Dec, DOH → SIN | Plane sleep 02:50–07:00 Doha (Z2, Z6) | Slept 02:50–06:00, then to 08:30 Doha; "felt great" |
+| Mon 14 Dec, Singapore | Sleep 00:00–07:00 | Dozing 21:00–23:00, in bed 00:30, up 06:00–07:00 |
+| Tue 15 Dec, Singapore | Sleep 23:45–06:45 | In bed 00:00, up 07:00 |
+| Wed 16 Dec, Singapore | Sleep 22:45–05:45 | In bed ~00:00, up ~07:00, afternoon nap |
+
+What it showed:
+
+1. **The westward adjustment was far slower than the C2 rate.** The model had the estimate reaching Entebbe time on Sun 13 at 15:55 EAT. A clock adjusted to Entebbe wakes at 05:00 EAT; the traveller woke spontaneously at 02:00 on the 12th and 03:00 on the 13th, so roughly 0.5–1 h of delay in two days against the modelled 1.5 h/day. The plan then showed no light windows for the rest of the stop, at the point they were still needed.
+2. **The wrong-direction light window was never visible.** On those nights the L1 reduce window was 23:30–05:30 and 01:00–07:00 EAT, almost entirely inside planned sleep, and `sleep > circadian reduce` hides it. The traveller woke inside the window on both nights and put the lights on at 04:00 on the 12th — light after the estimated low point, which advances the clock, the opposite of what a westward stop needs.
+3. **The return half matched closely.** Planned bedtimes 00:00 / 23:45 / 22:45 against actual 00:30 / 00:00 / ~00:00, waking 6–7am throughout, which is what the plan expected. The plane sleep placed by Z2 and Z6 matched almost exactly and the traveller reported feeling good after it.
+4. **The two errors partly cancelled.** Because little westward shift happened, the return needed little advance, so the end-of-plan residual (2.6 h) was about right by accident. On a one-way trip it would not have been.
+5. **Melatonin on the westward nights showed nothing.** A dose every night in Entebbe, and the 02:00–03:00 wakings continued. Consistent with Cochrane's smaller westward benefit; a single traveller, so it settles nothing.
+6. **Morning light at home was not followed.** The plan asked for daylight 07:00–11:15 and 06:45–10:30; the traveller was in an office. A 4 h window with no named best slice and no indoor fallback is not actionable on a working day.
+
+Not changed as a result: the 1 h arrival buffer (Z3). The plan had the traveller in bed 00:55 after a 23:55 landing and it was 03:00 in practice, but he put that down to a slow night at that airport rather than a rule that needs widening.
+
+This field check is what Phase 6, Phase 6B and Phase 7 in `docs/NEXT-UPDATE.md` come from.

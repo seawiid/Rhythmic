@@ -1,6 +1,6 @@
 # Next update — work plan
 
-Updated 2026-11-30 after comparing the four test trips with another jet-lag app. Updated 2026-12-09 after Phase 3 and its follow-up fixes (v0.4.0–v0.4.2).
+Updated 2026-11-30 after comparing the four test trips with another jet-lag app. Updated 2026-12-09 after Phase 3 and its follow-up fixes (v0.4.0–v0.4.2). Updated 2026-12-17 after the first real flown trip (Phases 6, 6B and 7).
 Work goes in **phases**. Each phase is one pull request and one version. Do them in order. Phase 2B (added 2026-11-30) comes straight after Phase 2.
 
 ## Handing a phase to a new session
@@ -195,6 +195,53 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 
 ---
 
+## Phase 6 — Light you can act on, and targets you can reach → v0.7.0 · Opus spec, Sonnet build
+
+Branch `feature/reachable-targets`. One rules version, `rules-2026.12.8`, covers both items. They come from the first field check of a Rhythmic plan against a real flown trip: **read "Real trip C — flown 10–17 Dec 2026" in `docs/TEST-TRIPS.md` before starting.** One traveller, one trip, so these are judgement calls on a single diary, not findings.
+
+### 6.1 — Light advice for the hours you're awake when you shouldn't be
+
+The reduce-light window (L1) is resolved with `sleep > circadian reduce`, so a window that falls inside planned sleep is never shown. On a westward stop that window is almost entirely inside the night, which is exactly when a westward traveller is awake. On trip C it was 23:30–05:30 and 01:00–07:00 EAT; the traveller woke inside it on both nights and put the lights on at 04:00, which advances the clock and works against the stop.
+
+- [ ] Keep the overlap resolution as it is for the timeline — don't start drawing reduce blocks across the sleep lane — but make the window reachable. Recommended: a line on the sleep block's own detail naming the time ("If you wake before 05:30, keep the lights off and stay in bed; light before then pulls your body clock the wrong way"). **Open choice for the Opus session:** that, or a visible light-lane block under the sleep block. The user has previously chosen less clutter over more blocks (Phase 2B), so the sleep-block line is the safer default.
+- [ ] The same line belongs on the Now card while that sleep block is current, since that is what a traveller awake at 03:00 actually looks at.
+- [ ] Say it in both directions. Eastward the mirrored window sits in the late evening, where it matters for anyone who stays up.
+- [ ] No new evidence needed: `EVIDENCE.md` already carries Khalsa 2003 and Revell & Eastman 2005 for light after the low point advancing the clock. Don't add claims beyond those.
+
+### 6.2 — Don't claim an adjustment the stop isn't long enough for
+
+S3 aims every stop of 2 days or more at full local time, and the estimate runs at the C2 rates until it gets there. On trip C that had the traveller fully adjusted to Entebbe by Sun 13 at 15:55, 1 h 35 min before the flight home, and the light windows switched off at that point. The diary says he had moved roughly 0.5–1 h in two days.
+
+- [ ] Cap a stop's target at what the nights at that stop can deliver under the C2 rates, instead of always aiming at full local time. The estimate then arrives at the target as the traveller leaves, so **the light windows run for the whole stop** and the switch-off stops firing early.
+- [ ] The residual carried into the next trip gets larger and more honest. Check what that does to the end-of-plan warning wording, which currently reports the residual as a number.
+- [ ] **This is not partial hold-back.** The user rejected that on 2026-12-09 and confirmed it again on 2026-12-17: he needs to work at the destination, and staying near home time on a westward stop is what produces the 02:00 starts. The target is still "as adjusted as possible" — the change is that the plan stops claiming it got there when the days don't allow it.
+- [ ] Decide what counts as the nights available at a stop (nights in a bed? hours between landing and the next departure?) and write the choice into the rule's assumptions.
+
+### Both items
+
+- [ ] Bump `RuleBook.version` to `rules-2026.12.8` and keep `RuleBook.all` and `docs/EVIDENCE.md` in step.
+- [ ] Run the engine across several usual-sleep profiles, not just 22:00–05:00, and show the user a table. A fix that only suits his own sleep pattern is not a fix (see Phase 1 and the golden profiles).
+- [ ] Update the golden tests and record the results in `docs/TEST-TRIPS.md`.
+
+## Phase 6B — The short night the plan already knows about → v0.7.1 · Sonnet
+
+Branch `feature/short-night`. Rules version `rules-2026.12.9`. Small, and it follows Phase 6.
+
+- [ ] N1 only offers a nap window after a long awake span, so trip C got nothing on the two days after its shortest nights. Offer the window on the day after a night the plan itself has scheduled short — an arrival night below the traveller's usual length is knowable before departure. Keep it optional and unnotified, as N1 is now.
+- [ ] Add a line to the first evenings of a westward stop saying why the evening light block is there: sleepiness around the body clock's night is expected, and the block is what holds it off. The traveller dozed off at about 21:00 on three separate evenings with no warning in the plan.
+- [ ] Not in scope: anything about habitual evening dozing as a sleep pattern. The user decided on 2026-12-17 to leave that out — don't add a preference or a toggle for it.
+
+## Phase 7 — Light windows that fit a working day → v0.8.0 · Opus spec, Sonnet build
+
+Branch `feature/working-day-light`. The traveller couldn't follow "Get daylight 07:00–11:15" because he was in an office, which is the one failure he raised himself.
+
+- [ ] Name the best 30–60 min inside a priority window rather than handing over the whole span. For an advance that is the start of the window; confirm from the response curves before fixing it.
+- [ ] Give an indoor fallback in the detail text for people who can't get outside in the window at all, and be honest that it is weaker than daylight (L2 already says a screen isn't equivalent).
+- [ ] **Needs a decision before building:** whether this uses a new preference (working hours, or a simple "I'm usually indoors on weekdays") or is wording only. A preference means `Preferences` changes and old saved data must still decode.
+- [ ] Probably no rules-version bump if it is wording only; definitely one if a preference changes the windows.
+
+---
+
 ## Later (after Phase 4, any order) · Sonnet
 
 ### Before any public release
@@ -202,6 +249,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 - [ ] Check that no tracked file or doc mentions other apps used for comparison.
 - [ ] Decide whether to keep the "Afternoon dose (test)" melatonin setting (M3) after testing it; if not, remove the setting and M3.
 - [ ] Review the melatonin evidence: the "Evidence checked" section of `docs/specs/PHASE-5-MELATONIN.md` and the "Source check (2026-12-09, melatonin)" section of `docs/EVIDENCE.md`. Confirm the claims are ones you want to stand behind.
+  - Add to that review: M1's westward nights. The user took a dose on every night of trip C, including the Entebbe nights, and the 02:00–03:00 wakings continued (see `docs/TEST-TRIPS.md`). One traveller, so it proves nothing, but it fits Cochrane's smaller westward benefit, and the rule's own text ("After flying west it mainly helps you sleep") claims more than Cochrane supports. Decide whether to keep westward doses, soften the wording, or both. Keeping them was the user's choice on 2026-11-30, not a reading of the sources.
 - [ ] Specialist review of the "Proposed default" rules (see `EVIDENCE.md`). Include two points from the Phase 1 source check:
   - Khalsa 2003: the melatonin midpoint was about 4 h before waking, and the paper puts the low point (CBTmin) about 2 h after that midpoint, so about 2 h before waking. Eastman & Burgess 2009 give 3 to 4.5 h before waking. Rule C1 uses 3 h, inside the range the sources give.
   - The light switch-over may sit a little after the low point (Eastman & Burgess 2009; St Hilaire 2012; Revell & Eastman 2005 Fig. 1), so eastward "seek light" starting right at it may be slightly early.
