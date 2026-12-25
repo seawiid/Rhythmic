@@ -186,3 +186,57 @@ These results are from the Linux test suite (`ReachableTargetsTests.swift` and t
 3. The Now card during a sleep block shows the same line (set the day with `-RhythmicDay`).
 4. Trip A1 (westward) and trip B (eastward) show the two different wordings.
 5. Nothing new appears on the timeline itself: no block drawn across the sleep lane.
+
+## rules-2026.12.9 — the short night the plan already knows about (v0.7.1)
+
+**These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+
+What changed:
+- **N1.** A nap window is also offered after a night the plan itself schedules short: shorter than usual sleep by at least 10% of it or 45 min, whichever is larger. This is a product threshold, not a clinical one. The window says "Your last sleep was about X, shorter than your usual Y…".
+- **K2** applies to the new windows as to any nap window, so "Caffeine OK" ends 1 h before them.
+- **L1.** On the first 2 evenings of a westward stop whose light block falls inside the estimated body night, the block also says that feeling sleepy is normal.
+
+### Nap windows after a short night (trips C and D)
+
+Dates are the day of the window; in brackets, the last sleep against the usual length.
+
+| Usual sleep | Threshold | Chain C | Chain D |
+|---|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | 45 min | Fri 11 (6 h 5 / 7 h), Mon 14 (4 h 10, or 3 h 16 with no pre-shift) | none |
+| 00:30–08:00 | 45 min | Mon 14 (6 h 20 / 7 h 30) | none |
+| 21:00–05:30 | 51 min | Fri 11 (6 h 35 / 8 h 30) | none |
+| 23:30–05:30 | 45 min | Mon 14 (4 h 40 / 6 h) | none |
+| 21:30–07:30 | 1 h | Fri 11 (8 h 35 / 10 h) | Thu 7 (6 h / 10 h) |
+
+Days that were already long keep their window and its earlier wording, short night or not: chain C Thu 10 and Sun 13 (every profile); chain D some of Wed 6, Thu 7, Thu 14 and Sun 17 (it varies by profile).
+
+Short nights with **no** window, because it doesn't fit between 6 h after waking and 5 h before the next sleep: chain C Mon 14 for 21:00–05:30 and 21:30–07:30; chain D Mon 18 for 21:00–05:30.
+
+### Evening sleepiness line, Entebbe
+
+| Usual sleep | Chain C | Chain D |
+|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | Fri 11, Sat 12 | Thu 7, Fri 8 |
+| 00:30–08:00 | Fri 11, Sat 12 | Thu 7, Fri 8 |
+| 23:30–05:30 | Fri 11, Sat 12 | Thu 7, Fri 8 |
+| 21:00–05:30 | Fri 11 (the only evening block) | Thu 7 (the only evening block) |
+| 21:30–07:30 | no evening block | no evening block |
+
+A qualifying block is a ground light block with a ground sleep starting within 6 h of its end **and** overlapping the estimated body night. The body-night test is what makes the line true: it claims your body clock "still thinks it's the middle of the night", so it is only shown where the estimate says exactly that. Two consequences worth knowing:
+
+- On a large westward shift the block can sit in the local afternoon and the line is still right. Chain A shows this: Singapore 11:15–16:15 on Wed 16, when the estimate is about 9 h behind local time.
+- Where an evening light run starts before the body night does, only the later pieces carry it. On trip C's Fri 11 the run starts 18:30 Entebbe but the estimated body night starts about 20:30, so the first (daylight) piece has no line. The pieces are joined into one slot on screen, which carries it once.
+
+### Golden snapshot (not re-recorded)
+
+26 single-trip plans gained a nap window (one each; B · 21:30–07:30 gained two). 22 of them also have "Caffeine OK" ending 1 h before the new window. The test accepts only those two differences. Affected: A3-4, B, `dst`, `fractional` and `afternoonLongHaul`, across various profiles.
+
+### Reminders
+
+Nap windows add no reminders. Because "Caffeine OK" now ends earlier before a new window, the **"Coffee cutoff approaching" reminder moves earlier** on those days, usually by 30 min to 1 h. Where the new window runs up to the caffeine cutoff it moves by more: on trip B at 00:30–08:00 it goes from 14:57 to 10:45. That is correct rather than a side effect — with the window there, 10:15 really is the last caffeine before that night, because the cutoff falls while the window is still running.
+
+### Outstanding simulator checks
+
+1. Trip C, Fri 11 Dec (the day after landing in Entebbe): an "Optional nap" window appears, and its pop-up names the short night.
+2. Trip C, the first two Entebbe evenings (Fri 11, Sat 12): the evening light slot's pop-up carries the sleepiness line; no later one does.
+3. No reminder fires for a nap window.

@@ -261,13 +261,15 @@ Option 2 is the recommendation. Option 1 is the fallback. Option 3 shouldn't be 
 - [x] Run the engine across several usual-sleep profiles, not just 22:00–05:00, and show the user a table. A fix that only suits his own sleep pattern is not a fix (see Phase 1 and the golden profiles).
 - [x] Golden tests (no re-record needed; no block changed) and results recorded in `docs/TEST-TRIPS.md`.
 
-## Phase 6B — The short night the plan already knows about → v0.7.1 · Sonnet
+## Phase 6B — The short night the plan already knows about → v0.7.1 · Sonnet · ✅ done 2026-12-25
 
 Branch `feature/short-night`. Rules version `rules-2026.12.9`. Small, and it follows Phase 6.
 
-- [ ] N1 only offers a nap window after a long awake span, so trip C got nothing on the two days after its shortest nights. Offer the window on the day after a night the plan itself has scheduled short — an arrival night below the traveller's usual length is knowable before departure. Keep it optional and unnotified, as N1 is now.
-- [ ] Add a line to the first evenings of a westward stop saying why the evening light block is there: sleepiness around the body clock's night is expected, and the block is what holds it off. The traveller dozed off at about 21:00 on three separate evenings with no warning in the plan.
-- [ ] Not in scope: anything about habitual evening dozing as a sleep pattern. The user decided on 2026-12-17 to leave that out — don't add a preference or a toggle for it.
+**Status:** built in v0.7.1-beta.1, not yet checked in the simulator. Spec: `docs/specs/PHASE-6B-SHORT-NIGHT.md`. Four points in it changed during the build: a night counts as short at 10% of usual sleep or 45 min, whichever is larger (not a flat 1 h); "Caffeine OK" also ends 1 h before the new windows (K2); the sleepiness line goes on the first 2 evenings that have an evening light block (no date cut-off); and the tests check properties across profiles rather than named days. Results are in `docs/TEST-TRIPS.md`.
+
+- [x] N1 only offers a nap window after a long awake span, so trip C got nothing on the two days after its shortest nights. Offer the window on the day after a night the plan itself has scheduled short — an arrival night below the traveller's usual length is knowable before departure. Keep it optional and unnotified, as N1 is now.
+- [x] Add a line to the first evenings of a westward stop saying why the evening light block is there: sleepiness around the body clock's night is expected, and the block is what holds it off. The traveller dozed off at about 21:00 on three separate evenings with no warning in the plan.
+- [x] Not in scope: anything about habitual evening dozing as a sleep pattern. The user decided on 2026-12-17 to leave that out — don't add a preference or a toggle for it.
 
 ## Phase 7 — Light windows that fit a working day → v0.8.0 · Opus spec, Sonnet build
 

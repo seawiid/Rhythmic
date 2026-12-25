@@ -83,6 +83,10 @@ struct Builder {
 
     static func round15(_ d: Date) -> Date { Date(timeIntervalSince1970: (d.timeIntervalSince1970 / 900).rounded() * 900) }
 
+    static func appending(_ note: String?, _ more: String) -> String {
+        note.map { $0 + "\n\n" + more } ?? more
+    }
+
     static func fmtH(_ h: Double) -> String { h == h.rounded() ? String(Int(h)) : String(format: "%.1f", h) }
 
     // MARK: - Sleep (rules P1, Z1, Z2, Z3)
@@ -324,7 +328,7 @@ struct Builder {
         let rawReduce = mergeSpans(circadian.filter { $0.kind == .reduceLight }.map(\.span))
         for s in sleeps {
             var sleep = block(.sleep, s.span, title: "Sleep", detail: s.note, rules: s.rules, segmentID: s.segmentID)
-            if s.segmentID == nil { sleep.nightLightNote = nightLightNote(for: s.span, reduce: rawReduce, zoneID: sleep.zoneID) }
+            if s.segmentID == nil { sleep.extraNote = nightLightNote(for: s.span, reduce: rawReduce, zoneID: sleep.zoneID) }
             blocks.append(sleep)
         }
         for r in rests {
@@ -336,8 +340,8 @@ struct Builder {
                                     : "Rest if you can find a quiet space, up to about 90 min. Your main sleep comes later, in a bed.",
                                 minutes: 20...90, optional: true, rules: r.rules, segmentID: r.segmentID))
         }
-        for n in naps {
-            blocks.append(block(.nap, n, title: "Optional nap", detail: "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length.", minutes: 20...30, optional: true, rules: ["N1"], segmentID: trip.segment(airborneAt: n.start)?.id))
+        for (n, detail) in naps {
+            blocks.append(block(.nap, n, title: "Optional nap", detail: detail, minutes: 20...30, optional: true, rules: ["N1"], segmentID: trip.segment(airborneAt: n.start)?.id))
         }
         for r in reduceSpans.flatMap(splitAtFlights) {
             let seg = trip.segment(airborneAt: r.start)
@@ -351,11 +355,11 @@ struct Builder {
                                 detail: seg != nil ? "Screens dim and the reading light off. Get your eye mask and earplugs ready." : "Dim the lights and slow down before bed.",
                                 rules: ["L3"], segmentID: seg?.id))
         }
-        for p in prioritizeSpans.flatMap(splitAtFlights) { blocks += lightBlocks(.prioritizeLight, p) }
+        blocks += explainingEveningLight(prioritizeSpans.flatMap(splitAtFlights).flatMap { lightBlocks(.prioritizeLight, $0) }, sleeps: sleeps)
         for h in helpfulSpans.flatMap(splitAtFlights) { blocks += lightBlocks(.lightHelpful, h) }
 
         // Caffeine (rules K1, K2, K3)
-        if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps + restSpans) }
+        if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps.map(\.0) + restSpans) }
 
         // Melatonin (rules M1, M3): timing advice, only for a traveller who opted in.
         if prefs.usesMelatonin { blocks += melatoninBlocks(sleeps: sleeps) }
@@ -382,6 +386,34 @@ struct Builder {
         return sign < 0
             ? "If you wake before \(until), keep the lights off and stay in bed. Light before then pulls your body clock the wrong way."
             : "If you're still awake, keep the lights low until \(until). Light before then pulls your body clock the wrong way."
+    }
+
+    /// On the first evenings of a westward stop that have a light block inside the traveller's estimated
+    /// body night, the block says why it is there. The block must fall in that body night: the line claims
+    /// the body clock "still thinks it's the middle of the night", so it is only shown where the estimate
+    /// says exactly that. On a large westward shift the block can sit in the local afternoon and the line
+    /// is still right; in the local evening after the estimate has caught up it would be wrong, and isn't
+    /// shown. A block may still be in pieces here (daylight, then dark), so evenings are counted, not
+    /// pieces. `blocks` must be in time order.
+    func explainingEveningLight(_ blocks: [PlanBlock], sleeps: [SleepPiece]) -> [PlanBlock] {
+        let bodyNight = bodyNights(extendedEarly: 0, late: 0)
+        var explained: [Int: Set<Date>] = [:]   // per stop: the bedtimes of the evenings that carry the line
+        return blocks.map { block in
+            guard block.segmentID == nil else { return block }
+            let (sign, gentle) = track.lightState(at: block.start)
+            guard sign < 0, !gentle,
+                  let stop = track.stops.last(where: { $0.arrival <= block.start }), !stop.isShort, stop.sign < 0,
+                  let bed = sleeps.first(where: { $0.segmentID == nil && $0.span.start > block.start })?.span.start,
+                  bed.timeIntervalSince(block.end) <= 6 * 3600,
+                  bodyNight.contains(where: { block.span.overlaps($0) }) else { return block }
+            var evenings = explained[stop.tripIndex] ?? []
+            guard evenings.contains(bed) || evenings.count < params.bodyNightLightExplainBlocks else { return block }
+            evenings.insert(bed)
+            explained[stop.tripIndex] = evenings
+            var x = block
+            x.extraNote = Self.appending(x.extraNote, "Feeling sleepy around now is normal: your body clock still thinks it's the middle of the night. Staying up in bright light is what moves it later, so try not to doze off before your planned bedtime.")
+            return x
+        }
     }
 
     // MARK: - Plans
@@ -514,6 +546,7 @@ struct Builder {
         m.end = max(a.end, b.end)
         m.ruleIDs = a.ruleIDs + b.ruleIDs.filter { !a.ruleIDs.contains($0) }
         m.isOptional = a.isOptional && b.isOptional
+        m.extraNote = a.extraNote ?? b.extraNote
         if a.segmentID != b.segmentID { m.segmentID = nil }
         if a.recommendedMinutes != b.recommendedMinutes { m.recommendedMinutes = a.recommendedMinutes ?? b.recommendedMinutes }
         if a.title != b.title || a.detail != b.detail {
@@ -684,24 +717,29 @@ struct Builder {
 
     // MARK: Naps
 
-    func napWindows(sleeps: [TimeSpan], avoid: [TimeSpan]) -> [TimeSpan] {
+    func napWindows(sleeps: [TimeSpan], avoid: [TimeSpan]) -> [(TimeSpan, String)] {
         var logistics: [TimeSpan] = []
         for s in trip.segments {
             logistics.append(TimeSpan(s.departure.adding(hours: -params.airportBufferHours), s.departure.adding(minutes: params.flightSettleMinutes)))
             logistics.append(TimeSpan(s.arrival.adding(minutes: -params.flightDescentMinutes), s.arrival.adding(hours: params.arrivalBufferHours)))
         }
-        var out: [TimeSpan] = []
+        var out: [(TimeSpan, String)] = []
         for (a, b) in zip(sleeps, sleeps.dropFirst()) {
             let awake = TimeSpan(a.end, b.start)
-            // Only offer naps on days notably longer than usual (habitual wake span + margin).
+            // Offer naps on days notably longer than usual, or after a night the plan schedules short.
             let threshold = max(params.napAwakeThresholdHours, 24 - L + params.napExtraAwakeHours)
-            guard awake.duration >= threshold * 3600 else { continue }
+            let deficit = max(L * params.shortNightDeficitFraction, params.shortNightMinDeficitHours)
+            let shortNight = a.duration <= (L - deficit) * 3600 + 1   // 1 s of slack for rounding in L
+            guard awake.duration >= threshold * 3600 || shortNight else { continue }
             let allowedSpan = TimeSpan(a.end.adding(hours: 6), b.start.adding(hours: -params.napMinGapBeforeSleepHours))
             guard !allowedSpan.isEmpty else { continue }
             let pieces = allowedSpan.subtracting(logistics + avoid)
             guard let best = pieces.max(by: { $0.duration < $1.duration }), best.duration >= 30 * 60 else { continue }
             // Latest part of the allowed range: most useful on long travel days, still ≥ 5 h before sleep.
-            out.append(TimeSpan(max(best.start, best.end.adding(hours: -params.napWindowMaxHours)), best.end))
+            let detail = shortNight && awake.duration < threshold * 3600
+                ? "Your last sleep was about \(Self.minutes(a.duration / 3600)), shorter than your usual \(Self.minutes(L)). A short nap of 20–30 min any time in this window is fine if you need it. The window isn't a sleep length."
+                : "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length."
+            out.append((TimeSpan(max(best.start, best.end.adding(hours: -params.napWindowMaxHours)), best.end), detail))
         }
         return out
     }
