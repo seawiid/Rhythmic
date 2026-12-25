@@ -271,14 +271,16 @@ Branch `feature/short-night`. Rules version `rules-2026.12.9`. Small, and it fol
 - [x] Add a line to the first evenings of a westward stop saying why the evening light block is there: sleepiness around the body clock's night is expected, and the block is what holds it off. The traveller dozed off at about 21:00 on three separate evenings with no warning in the plan.
 - [x] Not in scope: anything about habitual evening dozing as a sleep pattern. The user decided on 2026-12-17 to leave that out — don't add a preference or a toggle for it.
 
-## Phase 7 — Light windows that fit a working day → v0.8.0 · Opus spec, Sonnet build
+## Phase 7 — Light windows that fit a working day → v0.8.0 · Opus spec, Sonnet build · ✅ done 2026-12-25
 
-Branch `feature/working-day-light`. The traveller couldn't follow "Get daylight 07:00–11:15" because he was in an office, which is the one failure he raised himself.
+Branch `feature/working-day-light`. Rules version `rules-2026.12.10`. The traveller couldn't follow "Get daylight 07:00–11:15" because he was in an office, which is the one failure he raised himself.
 
-- [ ] Name the best 30–60 min inside a priority window rather than handing over the whole span. For an advance that is the start of the window; confirm from the response curves before fixing it.
-- [ ] Give an indoor fallback in the detail text for people who can't get outside in the window at all, and be honest that it is weaker than daylight (L2 already says a screen isn't equivalent).
-- [ ] **Needs a decision before building:** whether this uses a new preference (working hours, or a simple "I'm usually indoors on weekdays") or is wording only. A preference means `Preferences` changes and old saved data must still decode.
-- [ ] Probably no rules-version bump if it is wording only; definitely one if a preference changes the windows.
+**Status:** built in v0.8.0-beta.1 on the Linux engine, not yet checked in the simulator. Spec: `docs/specs/PHASE-7-WORKING-DAY-LIGHT.md`. Results are in `docs/TEST-TRIPS.md`. **Correction to this plan:** the guess below ("for an advance that is the start of the window") was checked against the response curves already recorded in `docs/EVIDENCE.md` and is wrong. The advance region peaks about 2 h (Revell & Eastman 2005) to 4 h (Khalsa 2003) after the low point, so the slice starts 2 h after it; delaying, it starts 3 h before it.
+
+- [x] Name the best 30–60 min inside a priority window rather than handing over the whole span. ~~For an advance that is the start of the window; confirm from the response curves before fixing it.~~ Checked: not the start. Advancing, the slice is [Tmin + 2 h, Tmin + 3 h); delaying, [Tmin − 3 h, Tmin − 2 h). It is named in the block's note (`extraNote`), not `detail`, so the golden snapshot is not re-recorded.
+- [x] Give an indoor fallback for people who can't get outside in the window at all, and be honest that it is weaker than daylight (L2 already says a screen isn't equivalent). On ground blocks only.
+- [x] **Decision:** wording only. No new preference, so `Preferences` is unchanged and nothing new has to decode (the user, 2026-12-25).
+- [x] The rules version bumps, because the plan's output text changes.
 
 ---
 

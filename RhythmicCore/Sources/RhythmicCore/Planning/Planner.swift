@@ -416,12 +416,52 @@ struct Builder {
         }
     }
 
+    // MARK: - Best light (rule L2)
+
+    /// The hour inside each prioritise-light window where the response curves put the strongest effect,
+    /// from the same low points and direction as `lightWindows()`.
+    func bestLightSlices() -> [TimeSpan] {
+        bodyClockLowPoints().compactMap { t in
+            let (sign, gentle) = track.lightState(at: t)
+            guard sign != 0, !gentle else { return nil }
+            let start = t.adding(hours: sign > 0 ? params.bestLightAfterTminHours : -params.bestLightBeforeTminHours)
+            return TimeSpan(start, start.adding(hours: params.bestLightSliceHours))
+        }
+    }
+
+    /// Names the best 30–60 min on every prioritise-light block on the ground, and says what to do
+    /// indoors. A block under 40 min is already that short, so it gets no time named. When less than
+    /// 30 min of the slice is left in the block (a flight, sunrise or sleep cut it), the block's first
+    /// hour is named instead.
+    ///
+    /// Blocks on a flight are left alone. The timeline draws a block's times in `clockZoneID(at:)`,
+    /// the place last landed, while `PlanBlock.zoneID` is `zoneID(at:)`, which switches to the
+    /// destination at takeoff: naming a clock time in flight would contradict the slot it sits on.
+    /// The app avoids clock times in flight for the same reason (see `NotificationPlanner`).
+    func namingBestLight(_ blocks: [PlanBlock], slices: [TimeSpan]) -> [PlanBlock] {
+        blocks.map { block in
+            guard block.kind == .prioritizeLight, block.segmentID == nil else { return block }
+            var x = block
+            if block.span.duration >= 40 * 60 {
+                let overlap = slices.compactMap { block.span.intersection($0) }.max { $0.duration < $1.duration }
+                let best = overlap.flatMap { $0.duration >= 30 * 60 ? $0 : nil }
+                    ?? TimeSpan(block.start, min(block.end, block.start.adding(hours: params.bestLightSliceHours)))
+                x.extraNote = Self.appending(x.extraNote, "Best 30–60 min: \(Self.hhmm(best.start, block.zoneID))–\(Self.hhmm(best.end, block.zoneID)).")
+            }
+            if block.segmentID == nil {
+                x.extraNote = Self.appending(x.extraNote, "If you can't get outside then, sit by the brightest window you can or turn every light on for that time: weaker than daylight, but much better than nothing.")
+            }
+            return x
+        }
+    }
+
     // MARK: - Plans
 
     /// One plan per trip. The earlier plan ends where the next begins; both come from the same calculation.
     func buildPlans() -> [Plan] {
         let all = makeBlocks()
         let n = trips.count
+        let slices = bestLightSlices()
         // A hand-off at local midnight would cut that night's sleep in two: move it to when the sleep ends.
         let groundSleeps = all.filter { $0.kind == .sleep && $0.segmentID == nil }
         let boundaries = (0..<max(0, n - 1)).map { k -> Date in
@@ -448,7 +488,9 @@ struct Builder {
                 var x = blk; x.start = c.start; x.end = c.end; return x
             }
             blocks.sort { ($0.start, $0.kind.rawValue, $0.end) < ($1.start, $1.kind.rawValue, $1.end) }
-            blocks = Self.joinTouchingLight(blocks)
+            // The best-slice line (L2) is added after the join, so a joined slot carries exactly one. The
+            // evening-sleepiness line is added before it and carried through the merge; keep that order.
+            blocks = namingBestLight(Self.joinTouchingLight(blocks), slices: slices)
 
             let stop = track.stops[k]
             let direction: ShiftDirection = stop.isShort ? .none : stop.sign > 0 ? .advance : stop.sign < 0 ? .delay : .none
