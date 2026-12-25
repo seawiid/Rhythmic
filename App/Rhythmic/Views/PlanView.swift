@@ -304,6 +304,9 @@ struct CurrentActionCard: View {
                 if let sub = content.subtitle {
                     Text(sub).font(.caption).foregroundStyle(Palette.secondary)
                 }
+                if let note = content.note {
+                    Text(note).font(.caption).foregroundStyle(Palette.secondary)
+                }
                 if let viewed = viewedTripID, viewed != plan.tripID {
                     Button("Open this plan") { model.select(tripID: plan.tripID) }
                         .font(.caption.weight(.semibold)).foregroundStyle(Palette.accent)
@@ -332,7 +335,7 @@ struct CurrentActionCard: View {
         .accessibilityElement(children: now >= plan.horizon.end && plan.nextTripID != nil ? .contain : .combine)
     }
 
-    private struct Content { var icon: String; var title: String; var subtitle: String?; var next: Step? }
+    private struct Content { var icon: String; var title: String; var subtitle: String?; var note: String? = nil; var next: Step? }
 
     private var content: Content {
         let all = TimelineLayout.mainLane(plan, in: plan.horizon)
@@ -371,6 +374,7 @@ struct CurrentActionCard: View {
         var sub = "Until \(TimeFmt.clock(end, trip: plan.trip, relativeTo: now))"
         if let s = current.block.displaySubtitle { sub += " · \(s)" }
         return Content(icon: current.block.kind.icon, title: current.block.displayTitle, subtitle: sub,
+                       note: current.block.nightLightNote,
                        next: nextStep(after: now, current: current, items: all))
     }
 
@@ -418,6 +422,9 @@ struct BlockDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(block.detail)
                         .font(.body.weight(.medium)).foregroundStyle(Palette.ink)
+                    if let n = block.nightLightNote {
+                        Text(n).font(.callout).foregroundStyle(Palette.secondary)
+                    }
                     if block.kind == .melatonin {
                         DisclosureGroup("Cautions") {
                             Text(MelatoninCaution.text)

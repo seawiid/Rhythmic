@@ -42,6 +42,9 @@ public struct PlanBlock: Codable, Hashable, Sendable, Identifiable {
     public var zoneID: String
     /// Set when the block happens on a flight segment.
     public var segmentID: String?
+    /// On a main sleep that overlaps a wrong-direction light window (L1): what to do if you are awake
+    /// inside it. Optional, so plans saved before rules-2026.12.8 still decode.
+    public var nightLightNote: String? = nil
 
     public var span: TimeSpan { TimeSpan(start, end) }
 }
