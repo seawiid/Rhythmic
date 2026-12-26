@@ -53,7 +53,7 @@ struct TimelineLayoutTests {
         #expect(d23.span.duration == 23 * 3600)   // Namibia midnight → Addis midnight
         #expect(d24.span.duration == 19 * 3600)   // Addis midnight → Singapore midnight
         #expect(d24.zoneIDAtStart == "Africa/Addis_Ababa")
-        #expect(days.map(\.day) == [21, 22, 23, 24, 25, 26])
+        #expect(days.map(\.day) == [21, 22, 23, 24, 25, 26, 27])
     }
 
     @Test("Days stay contiguous and ordered in every scenario (date line, DST, fractional offsets)", arguments: Scenarios.all.map(\.0))
@@ -189,7 +189,7 @@ struct TimelineLayoutTests {
         let (t, p) = Scenarios.dateLine
         let pl = plan(t, p)
         let days = TimelineLayout.days(for: pl)
-        #expect(days.map(\.day) == [8, 9, 10, 12, 13])
+        #expect(days.map(\.day) == [8, 9, 10, 12, 13, 14])
         let travel = days[2]
         #expect(travel.spansDates && travel.endDay == 11)
         #expect(travel.zoneIDAtStart == "Pacific/Honolulu" && travel.zoneIDAtEnd == "Asia/Tokyo")
@@ -207,7 +207,7 @@ struct TimelineLayoutTests {
         let t = Trip(id: "nrt-hnl", segments: [seg("nrt-hnl", "NRT", "HNL", dep: .init(2026, 6, 11, 21, 0), arr: .init(2026, 6, 11, 9, 0))])
         let pl = plan(t, p)
         let days = TimelineLayout.days(for: pl)
-        #expect(days.map(\.day) == [9, 10, 11, 12, 13])
+        #expect(days.map(\.day) == [9, 10, 11, 12, 13, 14])
         let d11 = days[2]
         #expect(!d11.spansDates && d11.zoneIDAtStart == "Asia/Tokyo" && d11.zoneIDAtEnd == "Pacific/Honolulu")
         #expect(d11.span.duration == 43 * 3600)   // Tokyo midnight → Honolulu midnight
@@ -232,7 +232,7 @@ struct TimelineLayoutTests {
     func normalLandingsUnchanged() {
         let (t, p) = Scenarios.large   // JFK → SIN, lands 05:30
         let days = TimelineLayout.days(for: plan(t, p))
-        #expect(days.map(\.day) == [29, 30, 1, 2, 3, 4, 5])
+        #expect(days.map(\.day) == [29, 30, 1, 2, 3, 4, 5, 6])
         #expect(days.allSatisfy { !$0.spansDates })
     }
 
