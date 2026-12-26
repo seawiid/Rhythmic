@@ -23,7 +23,7 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.9"
+    public static let version = "rules-2026.12.10"
     static let reviewed = "2026-12-25"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
@@ -98,10 +98,10 @@ public enum RuleBook {
              assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate. Windows follow the direction the estimate is moving now, and stop once it reaches local time. At stops under 2 days only optional light is shown. When the reduce window falls inside planned sleep it is not drawn in the light lane; the sleep block and the Now card name the time instead (rules-2026.12.8). Sleep on a flight is excluded: rule Z6 governs light there. On the first 2 evenings of a westward stop whose light block falls inside the traveller's estimated body night, that block also says why it is there, because sleepiness around the body clock's night is expected and the block is what holds it off. The body-night test, not a local-time one, is what makes the claim true: on a large westward shift the block can sit in the local afternoon (rules-2026.12.9).",
              reviewed: reviewed),
         Rule(id: "L2", title: "Daylight vs bright light",
-             plainExplanation: "When the sun is up where you are, the plan suggests daylight outdoors. Otherwise it suggests bright indoor light. A phone or laptop screen is not equivalent to daylight. Never look at the sun, and don't reduce visibility while driving or doing anything safety-critical.",
+             plainExplanation: "When the sun is up where you are, the plan suggests daylight outdoors. Otherwise it suggests bright indoor light. A phone or laptop screen is not equivalent to daylight. Never look at the sun, and don't reduce visibility while driving or doing anything safety-critical. Because a whole window is hard to use on a working day, the plan also names the best 30–60 min inside it, and what to do if you can't get outside then.",
              basis: .proposedDefault, sources: [cdc, eastman2005],
              evidenceType: "Guidance + lab protocol (intermittent ~5000 lux)",
-             assumptions: "30–60 min outdoors is a practical suggestion, not an established equivalent dose. Sunrise/sunset is calculated for the airport location.",
+             assumptions: "30–60 min outdoors is a practical suggestion, not an established equivalent dose. Sunrise/sunset is calculated for the airport location. The named slice is a proposed default inside the ranges the response curves give: advancing, Khalsa 2003 peaks about 4 h after the low point and Revell & Eastman 2005 about 2 h after, so the slice starts 2 h after it; delaying, the two put the deepest effect 4.6 h and 1–2 h before, so the slice starts 3 h before it. Naming a slice is a usability choice, not a measured optimum, and the rest of the window still helps. Only blocks on the ground name one: the timeline draws an in-flight block's times in the zone of the place last landed, so a clock time named there would contradict the slot it sits on (rules-2026.12.10). The indoor fallback is explicitly weaker than daylight (L2 already refuses to present a screen as equivalent).",
              reviewed: reviewed),
         Rule(id: "L3", title: "Dim light before bed",
              plainExplanation: "Keep lights low in the hour before planned sleep. Light advice stops when this hour starts, so it doesn't make falling asleep harder.",
@@ -270,6 +270,15 @@ public struct RuleParameters: Sendable {
     /// How many evenings after landing at a westward stop explain why the light block is there. Only
     /// evenings whose light block falls inside the estimated body night count (rules-2026.12.9).
     public var bodyNightLightExplainBlocks = 2
+
+    // rules-2026.12.10
+    /// Where inside a prioritise-light window to name the best 30–60 min (rule L2). Advancing, the
+    /// response curves peak about 2 h (Revell & Eastman 2005) to 4 h (Khalsa 2003) after the estimated
+    /// low point; delaying, they are deepest 1–2 h (Revell & Eastman) to 4.6 h (Khalsa) before it.
+    /// These are proposed defaults inside those ranges, not a measured optimum.
+    public var bestLightAfterTminHours = 2.0    // advancing: slice starts Tmin + 2 h
+    public var bestLightBeforeTminHours = 3.0   // delaying: slice starts Tmin − 3 h
+    public var bestLightSliceHours = 1.0
 
     public static let current = RuleParameters()
 }

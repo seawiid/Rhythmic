@@ -249,3 +249,115 @@ Nap windows add no reminders. Because "Caffeine OK" now ends earlier before a ne
 1. Trip C, Fri 11 Dec (the day after landing in Entebbe): an "Optional nap" window appears, and its pop-up names the short night.
 2. Trip C, the first two Entebbe evenings (Fri 11, Sat 12): the evening light slot's pop-up carries the sleepiness line; no later one does.
 3. No reminder fires for a nap window.
+
+## rules-2026.12.10 — light windows that fit a working day (v0.8.0)
+
+**These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+
+What changed (L2):
+- Every **ground** "Get daylight", "Bright light" or "Get light" block of 40 min or more now names the best 30–60 min inside it, in its note: "Best 30–60 min: 08:15–09:15." Advancing, the slice starts 2 h after the estimated low point; delaying, 3 h before it. Where a flight, a sunrise or sleep cuts the window so that less than 30 min of the slice is left, the block's first hour is named instead. A block under 40 min gets no line.
+- The note also adds an indoor fallback, stated as weaker than daylight.
+- **Blocks on a flight get neither sentence.** The timeline draws a block's times in the zone of the place you last landed, while a block's own `zoneID` switches to the destination at takeoff, so a clock time named in flight would contradict the slot it sits on. The reminders avoid clock times in flight for the same reason. A test (`noNotesInFlight`) now holds this for every extra line added by rules-2026.12.8, .9 and .10.
+- Both sentences are in `extraNote`, after the evening-sleepiness line where there is one. `title` and `detail` are unchanged, so the golden snapshot is untouched and was not re-recorded.
+- The slice position is a proposed default inside the ranges in `docs/EVIDENCE.md`, not a measured optimum.
+
+### The slice named, trip C home-coming, trip A1 in London and trip B
+
+Times are local to the block. "Fallback" = indoor fallback sentence present.
+
+| Usual sleep | Trip | Day | Block | Window | Slice | Fallback |
+|---|---|---|---|---|---|---|
+| 22:00-05:00 | C home | Tue 15 Dec | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 | C home | Wed 16 Dec | Get daylight | 06:45–10:30 | **07:30–08:30** | yes |
+| 22:00-05:00 | A1 London | Sat 5 Dec | Get light | 22:00–01:00 | **00:00–01:00** | yes |
+| 22:00-05:00 | A1 London | Sun 6 Dec | Get light | 14:45–19:45 | **16:45–17:45** | yes |
+| 22:00-05:00 | A1 London | Mon 7 Dec | Bright light | 16:30–20:00 | **18:30–19:30** | yes |
+| 22:00-05:00 | A1 London | Tue 8 Dec | Bright light | 18:00–21:00 | **20:00–21:00** | yes |
+| 22:00-05:00 | B | Mon 8 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 | B | Tue 9 Feb | Bright light | 04:30–06:30 | **04:30–05:30** | yes |
+| 22:00-05:00 | B | Wed 10 Feb | Bright light | 04:00–06:00 | **04:00–05:00** | yes |
+| 22:00-05:00 | B | Wed 10 Feb | Get light | 08:30–12:00 | **09:00–10:00** | yes |
+| 22:00-05:00 | B | Thu 11 Feb | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 | B | Fri 12 Feb | Get light | 06:30–10:15 | **07:15–08:15** | yes |
+| 00:30-08:00 | C home | Tue 15 Dec | Get daylight | 10:00–14:15 | **11:15–12:15** | yes |
+| 00:30-08:00 | C home | Wed 16 Dec | Get daylight | 09:30–13:15 | **10:15–11:15** | yes |
+| 00:30-08:00 | A1 London | Sun 6 Dec | Seek light (in flight) | 01:00–04:00 | — | no |
+| 00:30-08:00 | A1 London | Sun 6 Dec | Bright light | 18:00–21:30 | **20:00–21:00** | yes |
+| 00:30-08:00 | A1 London | Mon 7 Dec | Bright light | 19:45–22:15 | **21:45–22:15** | yes |
+| 00:30-08:00 | A1 London | Tue 8 Dec | Bright light | 21:15–23:30 | **21:15–22:15** | yes |
+| 00:30-08:00 | B | Mon 8 Feb | Get daylight | 08:00–10:00 | **08:00–09:00** | yes |
+| 00:30-08:00 | B | Tue 9 Feb | Get daylight | 07:30–09:30 | **07:30–08:30** | yes |
+| 00:30-08:00 | B | Wed 10 Feb | Get light | 05:15–09:00 | **06:00–07:00** | yes |
+| 00:30-08:00 | B | Wed 10 Feb | Get daylight | 10:00–15:00 | **12:00–13:00** | yes |
+| 00:30-08:00 | B | Thu 11 Feb | Get daylight | 10:00–14:00 | **11:00–12:00** | yes |
+| 00:30-08:00 | B | Fri 12 Feb | Get daylight | 09:15–13:00 | **10:00–11:00** | yes |
+| 21:00-05:30 | C home | Tue 15 Dec | Get daylight | 07:30–11:45 | **08:45–09:45** | yes |
+| 21:00-05:30 | C home | Wed 16 Dec | Get daylight | 07:15–11:00 | **08:00–09:00** | yes |
+| 21:00-05:30 | A1 London | Sat 5 Dec | Get light | 22:30–01:30 | **00:30–01:30** | yes |
+| 21:00-05:30 | A1 London | Sun 6 Dec | Get light | 15:30–20:00 | **17:30–18:30** | yes |
+| 21:00-05:30 | A1 London | Mon 7 Dec | Bright light | 17:00–20:00 | **19:00–20:00** | yes |
+| 21:00-05:30 | A1 London | Tue 8 Dec | Bright light | 18:30–20:00 | **18:30–19:30** | yes |
+| 21:00-05:30 | B | Mon 8 Feb | Bright light | 05:30–07:30 | **05:30–06:30** | yes |
+| 21:00-05:30 | B | Tue 9 Feb | Bright light | 05:30–07:00 | **05:30–06:30** | yes |
+| 21:00-05:30 | B | Wed 10 Feb | Bright light | 05:15–06:30 | **05:15–06:15** | yes |
+| 21:00-05:30 | B | Wed 10 Feb | Get light | 08:30–12:30 | **09:30–10:30** | yes |
+| 21:00-05:30 | B | Thu 11 Feb | Get daylight | 07:30–11:30 | **08:30–09:30** | yes |
+| 21:00-05:30 | B | Fri 12 Feb | Get daylight | 07:00–10:45 | **07:45–08:45** | yes |
+| 23:30-05:30 | C home | Tue 15 Dec | Get daylight | 07:30–11:45 | **08:45–09:45** | yes |
+| 23:30-05:30 | C home | Wed 16 Dec | Get daylight | 07:15–11:00 | **08:00–09:00** | yes |
+| 23:30-05:30 | A1 London | Sat 5 Dec | Get light | 22:30–01:30 | **00:30–01:30** | yes |
+| 23:30-05:30 | A1 London | Sun 6 Dec | Get light | 15:30–20:30 | **17:30–18:30** | yes |
+| 23:30-05:30 | A1 London | Mon 7 Dec | Bright light | 17:00–21:00 | **19:00–20:00** | yes |
+| 23:30-05:30 | A1 London | Tue 8 Dec | Bright light | 18:30–22:30 | **20:30–21:30** | yes |
+| 23:30-05:30 | B | Mon 8 Feb | Bright light | 05:30–07:30 | **05:30–06:30** | yes |
+| 23:30-05:30 | B | Tue 9 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 23:30-05:30 | B | Wed 10 Feb | Bright light | 04:30–06:30 | **04:30–05:30** | yes |
+| 23:30-05:30 | B | Wed 10 Feb | Get light | 08:30–12:30 | **09:30–10:30** | yes |
+| 23:30-05:30 | B | Thu 11 Feb | Get daylight | 07:30–11:30 | **08:30–09:30** | yes |
+| 23:30-05:30 | B | Fri 12 Feb | Get daylight | 07:00–10:45 | **07:45–08:45** | yes |
+| 21:30-07:30 | C home | Tue 15 Dec | Get daylight | 09:30–13:45 | **10:45–11:45** | yes |
+| 21:30-07:30 | C home | Wed 16 Dec | Get daylight | 09:15–12:45 | **09:45–10:45** | yes |
+| 21:30-07:30 | A1 London | Sun 6 Dec | Seek light (in flight) | 00:30–03:30 | — | no |
+| 21:30-07:30 | A1 London | Sun 6 Dec | Bright light | 17:30–20:00 | **19:30–20:00** | yes |
+| 21:30-07:30 | A1 London | Mon 7 Dec | Bright light | 19:15–20:00 | **19:15–20:00** | yes |
+| 21:30-07:30 | B | Mon 8 Feb | Get daylight | 07:30–09:30 | **07:30–08:30** | yes |
+| 21:30-07:30 | B | Tue 9 Feb | Get light | 07:00–09:00 | **07:00–08:00** | yes |
+| 21:30-07:30 | B | Wed 10 Feb | Get light | 05:15–08:30 | **05:30–06:30** | yes |
+| 21:30-07:30 | B | Wed 10 Feb | Get daylight | 09:30–14:30 | **11:30–12:30** | yes |
+| 21:30-07:30 | B | Thu 11 Feb | Get daylight | 09:30–13:30 | **10:30–11:30** | yes |
+| 21:30-07:30 | B | Fri 12 Feb | Get daylight | 09:00–12:30 | **09:30–10:30** | yes |
+| 22:00-05:00 off | C home | Tue 15 Dec | Get daylight | 06:45–10:30 | **07:30–08:30** | yes |
+| 22:00-05:00 off | C home | Wed 16 Dec | Get light | 05:45–09:30 | **06:30–07:30** | yes |
+| 22:00-05:00 off | A1 London | Sat 5 Dec | Get light | 21:00–00:00 | **23:00–00:00** | yes |
+| 22:00-05:00 off | A1 London | Sun 6 Dec | Get light | 13:45–18:45 | **15:45–16:45** | yes |
+| 22:00-05:00 off | A1 London | Mon 7 Dec | Get light | 15:30–20:00 | **17:30–18:30** | yes |
+| 22:00-05:00 off | A1 London | Tue 8 Dec | Bright light | 17:00–20:00 | **19:00–20:00** | yes |
+| 22:00-05:00 off | B | Mon 8 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 off | B | Tue 9 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 off | B | Wed 10 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 off | B | Wed 10 Feb | Get light | 08:30–13:00 | **10:00–11:00** | yes |
+| 22:00-05:00 off | B | Thu 11 Feb | Get daylight | 07:00–12:00 | **09:00–10:00** | yes |
+| 22:00-05:00 off | B | Fri 12 Feb | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 standard | C home | Tue 15 Dec | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 standard | C home | Wed 16 Dec | Get daylight | 06:45–10:30 | **07:30–08:30** | yes |
+| 22:00-05:00 standard | A1 London | Sat 5 Dec | Get light | 22:00–01:00 | **00:00–01:00** | yes |
+| 22:00-05:00 standard | A1 London | Sun 6 Dec | Get light | 14:45–19:45 | **16:45–17:45** | yes |
+| 22:00-05:00 standard | A1 London | Mon 7 Dec | Bright light | 16:30–20:00 | **18:30–19:30** | yes |
+| 22:00-05:00 standard | A1 London | Tue 8 Dec | Bright light | 18:00–21:00 | **20:00–21:00** | yes |
+| 22:00-05:00 standard | B | Mon 8 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 standard | B | Tue 9 Feb | Bright light | 04:00–06:00 | **04:00–05:00** | yes |
+| 22:00-05:00 standard | B | Wed 10 Feb | Bright light | 04:00–06:00 | **04:00–05:00** | yes |
+| 22:00-05:00 standard | B | Wed 10 Feb | Get light | 08:30–12:00 | **09:00–10:00** | yes |
+| 22:00-05:00 standard | B | Thu 11 Feb | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 standard | B | Fri 12 Feb | Get light | 06:30–10:15 | **07:15–08:15** | yes |
+
+### Golden snapshot (not re-recorded)
+
+No change. The golden test compares `title` and `detail`, and neither changed.
+
+### Outstanding simulator checks (none done)
+
+1. Trip C after landing home, or trip A1 in London: tap a "Get daylight" slot — the pop-up names a best 30–60 min and the indoor fallback.
+2. The Now card during a light block shows the same line.
+3. An in-flight "Seek light" slot shows neither a slice nor an indoor fallback.
+4. Trip B, Wed 10 Feb (the joined slot): one slice line, not several.
