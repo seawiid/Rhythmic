@@ -199,7 +199,7 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 
 Branch `feature/reachable-targets`. One rules version, `rules-2026.12.8`, covers both items. They come from the first field check of a Rhythmic plan against a real flown trip: **read "Real trip C — flown 10–17 Dec 2026" in `docs/TEST-TRIPS.md` before starting.** One traveller, one trip, so these are judgement calls on a single diary, not findings.
 
-**Status (2026-12-25): 6.1 built in v0.7.0-beta.1 (rules-2026.12.8), not yet checked in the simulator. 6.2 is open: the phase isn't done.** 6.2 as specified (cap = C2 rate × elapsed time at the stop) was built and compared on chains A, C and D across the seven sleep profiles: it added a warning and changed no block, dose or residual, so it was not shipped. The cap only applies when the old ramp already ran past the departure, so the light windows already ran to the end. On trip C with 22:00–05:00 it doesn't apply at all (4.0 h needed, 4.1 h available). It needs a new decision.
+**Status (2026-12-26): done.** 6.1 built (rules-2026.12.8) and checked in the simulator. **6.2 is dropped** (user's decision, 2026-12-26). The plan also now runs at most 3 days after landing instead of 2.
 
 ### 6.1 — Light advice for the hours you're awake when you shouldn't be
 
@@ -219,41 +219,9 @@ S3 aims every stop of 2 days or more at full local time, and the estimate runs a
 - [ ] **This is not partial hold-back.** The user rejected that on 2026-12-09 and confirmed it again on 2026-12-17: he needs to work at the destination, and staying near home time on a westward stop is what produces the 02:00 starts. The target is still "as adjusted as possible" — the change is that the plan stops claiming it got there when the days don't allow it.
 - [ ] Decide what counts as the nights available at a stop (nights in a bed? hours between landing and the next departure?) and write the choice into the rule's assumptions.
 
-#### Why the cap wasn't shipped, and the decision it needs (2026-12-25)
+#### 6.2 dropped (2026-12-26)
 
-The cap was specified (elapsed time × the C2 rate), built, and measured against chains A, C and D
-across the seven sleep profiles with melatonin off and on. **It changed no block, no dose and no
-residual** — only a warning line. That isn't an implementation problem; the idea can't work, for a
-reason that is checkable in the code:
-
-- The cap only bites when the stop is too short to reach local time. In exactly that case today's
-  ramp hasn't reached its target by the departure either, and a ramp clamps at its target, so the
-  estimate's value at every instant of the stop is identical with or without the cap.
-- The "switch light off" marker is placed at the settle moment, and a marker that falls after the
-  next departure is already discarded (`Track.init`'s `removeAll` of `isSettle` pieces). So the light
-  windows **already** run to the end of a stop that is too short. The early switch-off the field check
-  saw is the opposite case: the stop was *long enough* (4.0 h needed, 4.1 h available at 1.5 h/day),
-  so the estimate genuinely arrived, 1 h 35 min early.
-
-So the thing trip C exposed is not an unreachable target. It is that **the C2 delay rate of 1.5 h/day
-is faster than what happened** (the diary suggests 0.5–1 h in two days against a modelled 3 h). No cap
-expressed in C2 rates can say that; the rate is the thing that is wrong. Three ways forward:
-
-1. **Drop 6.2** and leave the rate alone until there are more flown trips or the specialist review on
-   the release list has happened. One traveller, no body-clock measurement, is not enough to move a
-   rate taken from CDC population averages. *(Safest, and the plan doc's own standard of evidence.)*
-2. **Stop switching light advice off on the strength of the estimate alone.** Keep giving
-   correctly-directed light for a margin (say one further day) after the estimate reaches local time,
-   capped at the departure. This is not aiming lower — it does not hold the traveller back — it stops
-   the plan acting as if an average estimate were a measurement. It would have kept trip C's light
-   windows running to the flight home. Costs one parameter, applies in both directions and to every
-   sleep profile. *(Delivers what the plan doc actually asked for: "the light windows run for the whole
-   stop and the switch-off stops firing early".)*
-3. **Slow the delay rate** (e.g. 1.5 → 1.0 h/day westward). Honest about trip C, but it is a change to
-   a source-supported clinical number on the strength of one diary, and it would shift every westward
-   plan the app has ever produced. *(Needs evidence, not a field note.)*
-
-Option 2 is the recommendation. Option 1 is the fallback. Option 3 shouldn't be done without review.
+The cap (elapsed time × the C2 rate) was built and compared on chains A, C and D across seven sleep profiles: it changed no block, dose or residual, so it was not shipped. Keeping light advice on for longer was also set aside: on trip C it would have added only the last 90 minutes before the flight. What trip C suggests is that the C2 delay rate may be optimistic; one trip is not enough to change it. Look again after more flown trips.
 
 ### Both items
 
