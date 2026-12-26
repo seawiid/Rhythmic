@@ -759,6 +759,22 @@ struct Builder {
 
     // MARK: Naps
 
+    /// Sleeps that start later than the midpoint of the body night they belong to: the plan kept the
+    /// traveller awake past what their body clock treats as the middle of its night. A body night with no
+    /// sleep in it at all counts too, through the first sleep that follows it. N1's third trigger.
+    func sleepsStartedPastBodyMidnight(_ sleeps: [TimeSpan]) -> Set<Date> {
+        var out: Set<Date> = []
+        let nights = bodyNights(extendedEarly: 0, late: 0)
+        for (i, night) in nights.enumerated() where horizon.contains(night.start) {
+            // Only a sleep that belongs to this body night counts: the next one at the latest, never a
+            // sleep days away, which would mean the plan has no night here at all.
+            let cap = i + 1 < nights.count ? nights[i + 1].start : night.start.adding(hours: 24)
+            guard let s = sleeps.first(where: { $0.start >= night.start }), s.start < cap else { continue }
+            if s.start > night.start.adding(hours: L * params.napBodyMidpointFraction) { out.insert(s.start) }
+        }
+        return out
+    }
+
     func napWindows(sleeps: [TimeSpan], avoid: [TimeSpan]) -> [(TimeSpan, String)] {
         var logistics: [TimeSpan] = []
         for s in trip.segments {
@@ -766,21 +782,30 @@ struct Builder {
             logistics.append(TimeSpan(s.arrival.adding(minutes: -params.flightDescentMinutes), s.arrival.adding(hours: params.arrivalBufferHours)))
         }
         var out: [(TimeSpan, String)] = []
+        let pastBodyMidpoint = sleepsStartedPastBodyMidnight(sleeps)
         for (a, b) in zip(sleeps, sleeps.dropFirst()) {
             let awake = TimeSpan(a.end, b.start)
-            // Offer naps on days notably longer than usual, or after a night the plan schedules short.
+            // Offer naps on days notably longer than usual, after a night the plan schedules short, or after
+            // a night the plan starts past the middle of the body night.
             let threshold = max(params.napAwakeThresholdHours, 24 - L + params.napExtraAwakeHours)
+            let longDay = awake.duration >= threshold * 3600
             let deficit = max(L * params.shortNightDeficitFraction, params.shortNightMinDeficitHours)
             let shortNight = a.duration <= (L - deficit) * 3600 + 1   // 1 s of slack for rounding in L
-            guard awake.duration >= threshold * 3600 || shortNight else { continue }
+            let keptUpLate = pastBodyMidpoint.contains(a.start)
+            guard longDay || shortNight || keptUpLate else { continue }
             let allowedSpan = TimeSpan(a.end.adding(hours: 6), b.start.adding(hours: -params.napMinGapBeforeSleepHours))
             guard !allowedSpan.isEmpty else { continue }
             let pieces = allowedSpan.subtracting(logistics + avoid)
             guard let best = pieces.max(by: { $0.duration < $1.duration }), best.duration >= 30 * 60 else { continue }
             // Latest part of the allowed range: most useful on long travel days, still ≥ 5 h before sleep.
-            let detail = shortNight && awake.duration < threshold * 3600
-                ? "Your last sleep was about \(Self.minutes(a.duration / 3600)), shorter than your usual \(Self.minutes(L)). A short nap of 20–30 min any time in this window is fine if you need it. The window isn't a sleep length."
-                : "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length."
+            let detail: String
+            if shortNight && !longDay {
+                detail = "Your last sleep was about \(Self.minutes(a.duration / 3600)), shorter than your usual \(Self.minutes(L)). A short nap of 20–30 min any time in this window is fine if you need it. The window isn't a sleep length."
+            } else if keptUpLate && !longDay {
+                detail = "The plan kept you up past the middle of your body clock's night, so today may feel heavier than its length suggests. A short nap of 20–30 min any time in this window is fine if you need it. The window isn't a sleep length."
+            } else {
+                detail = "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length."
+            }
             out.append((TimeSpan(max(best.start, best.end.adding(hours: -params.napWindowMaxHours)), best.end), detail))
         }
         return out
