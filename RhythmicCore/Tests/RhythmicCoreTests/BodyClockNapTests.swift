@@ -119,6 +119,7 @@ struct BodyClockNapTests {
 
     /// The days trip C fires on, recorded. 11 Dec is the Entebbe arrival night the first field check
     /// raised; 16 Dec is two nights after landing home, still going to bed past the body-night midpoint.
+    /// 17 Dec joined when plans grew to 3 days after landing.
     @Test("Trip C fires on the arrival night for every profile", arguments: GoldenTests.profiles.indices)
     func tripC(_ i: Int) {
         let (name, prefs) = GoldenTests.profiles[i]
@@ -127,7 +128,7 @@ struct BodyClockNapTests {
             .map { String(local($0.start, $0.zoneID).prefix(10)) }
         // 23:30–05:30 adds 14 Dec, where the other profiles read that day as a long day or a short night.
         let expected = name == "23:30-05:30"
-            ? ["2026-12-11", "2026-12-14", "2026-12-16"] : ["2026-12-11", "2026-12-16"]
+            ? ["2026-12-11", "2026-12-14", "2026-12-16", "2026-12-17"] : ["2026-12-11", "2026-12-16", "2026-12-17"]
         #expect(days == expected, "\(name)")
     }
 }

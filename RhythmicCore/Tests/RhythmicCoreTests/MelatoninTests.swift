@@ -274,7 +274,7 @@ struct MelatoninTests {
             "2026-12-11 00:55",   // landed Thu 10 Dec 23:55: once in bed (Z4)
             "2026-12-11 21:30", "2026-12-12 21:30",   // Fri, Sat nights in Entebbe: 30 min before 22:00
             // none on Sun 13: the estimate reaches EAT about Sun 16:00 and the traveller is flying
-            "2026-12-14 23:30", "2026-12-15 23:15", "2026-12-16 22:15",   // Singapore, nights after landing
+            "2026-12-14 23:30", "2026-12-15 23:15", "2026-12-16 22:15", "2026-12-17 21:30",   // Singapore, nights after landing
         ])
         let ebb = ps[1].blocks.filter { $0.kind == .melatonin }
         #expect(ebb[0].end.timeIntervalSince(ebb[0].start) == 15 * 60 && ebb[0].detail.hasPrefix("Take it once you're in bed"))
@@ -286,7 +286,7 @@ struct MelatoninTests {
     @Test("Trip A1 (west): doses on the London nights, none on the preparation or travel nights")
     func tripA1() {
         let p = plan(TestTripsData.a1, Self.with(.demo))
-        #expect(p.blocks.filter { $0.kind == .melatonin }.map { local($0.start, $0.zoneID) } == ["2026-12-06 20:30", "2026-12-07 20:30", "2026-12-08 21:30"])
+        #expect(p.blocks.filter { $0.kind == .melatonin }.map { local($0.start, $0.zoneID) } == ["2026-12-06 20:30", "2026-12-07 20:30", "2026-12-08 21:30", "2026-12-09 21:30"])
     }
 
     @Test("Trip D, demo profile: Entebbe until the estimate reaches local time, then none until Singapore")
@@ -297,7 +297,7 @@ struct MelatoninTests {
         // The estimate reaches Entebbe time Sun 10 Jan 02:35, so the Sat 9 Jan night is the last with a dose.
         #expect(doses(ps[1]) == ["2027-01-09 21:30"])
         #expect(doses(ps[2]).isEmpty, "none in Addis or Windhoek (0 h and −1 h)")
-        #expect(doses(ps[3]) == ["2027-01-18 23:30", "2027-01-19 23:15", "2027-01-20 22:15"])
+        #expect(doses(ps[3]) == ["2027-01-18 23:30", "2027-01-19 23:15", "2027-01-20 22:15", "2027-01-21 21:30"])
     }
 
     @Test("Out-and-back: no dose in London, a stop under 2 days")
@@ -416,7 +416,7 @@ struct MelatoninTests {
         let doses = p[1].blocks.filter { $0.kind == .melatonin }
         #expect(doses.map { local($0.start, $0.zoneID) } == [
             "2026-12-11 00:55", "2026-12-11 21:30", "2026-12-12 21:30",   // west and the landing night: bedtime doses, as before
-            "2026-12-14 22:07", "2026-12-15 21:07", "2026-12-16 20:10",   // east: afternoon or early evening, an hour earlier a day
+            "2026-12-14 22:07", "2026-12-15 21:07", "2026-12-16 20:10", "2026-12-17 19:12",   // east: afternoon or early evening, an hour earlier a day
         ])
         #expect(doses[3...].allSatisfy { $0.ruleIDs == ["M3", "M2"] })
         #expect(doses[..<3].allSatisfy { $0.ruleIDs == ["M1", "M2"] })

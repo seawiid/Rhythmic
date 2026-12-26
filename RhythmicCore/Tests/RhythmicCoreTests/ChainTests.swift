@@ -28,7 +28,7 @@ struct ChainTests {
         // Each hand-off waits for that night's sleep to end (here held to the 04:00 guardrail).
         #expect(local(ps[0].horizon.end, "Europe/London") == "2026-12-07 04:00")
         #expect(local(ps[1].horizon.end, "America/Los_Angeles") == "2026-12-10 04:00")
-        #expect(local(ps[2].horizon.end, "Asia/Singapore") == "2026-12-17 00:00")
+        #expect(local(ps[2].horizon.end, "Asia/Singapore") == "2026-12-18 00:00")
         #expect(ps[0].horizon.end == ps[1].horizon.start && ps[1].horizon.end == ps[2].horizon.start)
         #expect(ps.map(\.nextTripID) == ["a2", "a3", nil])
         #expect(ps.map(\.previousTripID) == [nil, "a1", "a2"])
@@ -41,7 +41,7 @@ struct ChainTests {
         #expect(ps[2].strategy.direction == .delay)
         #expect(Self.hours(ps[2].strategy.shiftHours, 13.8))
         #expect(ps[2].warnings.contains { $0.severity == .caution && $0.message.contains("very large") })
-        #expect(Self.hours(ps[2].strategy.estimatedResidualAtEndHours, 9.4))
+        #expect(Self.hours(ps[2].strategy.estimatedResidualAtEndHours, 7.9))
         // Only A2 gives advice for Mon 7 and Tue 8 December. Taken at 10:00 rather than midday: from
         // rules-2026.12.11 those days carry a nap window, and caffeine stops an hour before one (K2).
         for day in [7, 8] {
@@ -66,8 +66,8 @@ struct ChainTests {
         #expect(track.lightState(at: settle.addingTimeInterval(3600)).sign == 0)
         #expect(ps[1].strategy.direction == .advance)
         #expect(Self.hours(ps[1].strategy.shiftHours, 5.0))
-        #expect(local(ps[1].horizon.end, "Asia/Singapore") == "2026-12-17 00:00")
-        #expect(Self.hours(ps[1].strategy.estimatedResidualAtEndHours, 2.6))
+        #expect(local(ps[1].horizon.end, "Asia/Singapore") == "2026-12-18 00:00")
+        #expect(Self.hours(ps[1].strategy.estimatedResidualAtEndHours, 1.6))
         #expect(ps[1].startMisalignmentHours.map { Self.hours(abs($0), 4.0, tol: 0.2) } == true)
         #expect(ps[1].warnings.contains { $0.message.contains("carries on from SIN → DOH → EBB") })
         #expect(ps[0].warnings.contains { $0.message.contains("plan starts Fri 11 Dec") })
@@ -102,8 +102,8 @@ struct ChainTests {
         #expect(ps[3].strategy.direction == .advance)
         let onLanding = track.residual(track.stops[3], at: chain[3].arrival)
         #expect(Self.hours(onLanding, 5.0))
-        #expect(local(ps[3].horizon.end, "Asia/Singapore") == "2027-01-21 00:00")
-        #expect(Self.hours(ps[3].strategy.estimatedResidualAtEndHours, 2.6))
+        #expect(local(ps[3].horizon.end, "Asia/Singapore") == "2027-01-22 00:00")
+        #expect(Self.hours(ps[3].strategy.estimatedResidualAtEndHours, 1.6))
     }
 
     @Test("Out and back in under 2 days: planned, not refused, and practical")
