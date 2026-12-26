@@ -20,7 +20,7 @@ struct ReachableTargetsTests {
 
     /// Ground sleeps with a note, over every plan of a chain.
     static func noted(_ plans: [Plan]) -> [PlanBlock] {
-        plans.flatMap(\.blocks).filter { $0.nightLightNote != nil }
+        plans.flatMap(\.blocks).filter { $0.kind == .sleep && $0.extraNote != nil }
     }
 
     @Test("Westward: every Entebbe night that overlaps a reduce window names a time inside it", arguments: GoldenTests.profiles.indices)
@@ -35,7 +35,7 @@ struct ReachableTargetsTests {
         let overlapping = entebbe.filter { s in reduce.contains { ($0.intersection(s.span)?.duration ?? 0) >= 30 * 60 } }
         #expect(!overlapping.isEmpty)
         for s in overlapping {
-            let note = try #require(s.nightLightNote)
+            let note = try #require(s.extraNote)
             #expect(note.hasPrefix(Self.westward))
             #expect(Self.noteTime(note, in: s.span, zone: s.zoneID) != nil, "\(note) is outside \(s.span)")
         }
@@ -47,10 +47,10 @@ struct ReachableTargetsTests {
     func eastwardNote(_ i: Int) {
         // The uncut blocks: a plan's last night is clipped at its horizon, and the time can fall after that.
         let notes = Builder(trips: [TestTripsData.b], prefs: GoldenTests.profiles[i].1, params: .current)
-            .makeBlocks().filter { $0.nightLightNote != nil }
+            .makeBlocks().filter { $0.kind == .sleep && $0.extraNote != nil }
         #expect(!notes.isEmpty)
         for s in notes {
-            let note = s.nightLightNote ?? ""
+            let note = s.extraNote ?? ""
             #expect(note.hasPrefix(Self.eastward))
             #expect(Self.noteTime(note, in: s.span, zone: s.zoneID) != nil, "\(note) is outside \(s.span)")
         }
@@ -61,7 +61,7 @@ struct ReachableTargetsTests {
         let prefs = GoldenTests.profiles[i].1
         var all = Scenarios.all.map { plan($0.1, prefs) }
         for chain in [TestTripsData.chainA, TestTripsData.chainC, TestTripsData.chainD] { all += plans(chain, prefs) }
-        for b in all.flatMap(\.blocks) where b.nightLightNote != nil {
+        for b in all.flatMap(\.blocks) where [Self.westward, Self.eastward].contains(where: { b.extraNote?.contains($0) == true }) {
             #expect(b.kind == .sleep && b.segmentID == nil)
         }
 
@@ -80,7 +80,7 @@ struct ReachableTargetsTests {
             $0.kind == .sleep && $0.segmentID == nil && $0.start >= out.arrival && $0.end <= back.departure
         }
         #expect(!stopNights.isEmpty)
-        #expect(stopNights.allSatisfy { $0.nightLightNote == nil })
+        #expect(stopNights.allSatisfy { $0.extraNote == nil })
     }
 
     @Test("The Now card drops the note once its time has passed", arguments: GoldenTests.profiles.indices)
@@ -88,9 +88,9 @@ struct ReachableTargetsTests {
         let notes = Self.noted(plans(TestTripsData.chainC, GoldenTests.profiles[i].1))
         #expect(!notes.isEmpty)
         for b in notes {
-            let until = try #require(b.nightLightUntil)
-            #expect(b.nightLightNote(at: until.addingTimeInterval(-60)) == b.nightLightNote)
-            #expect(b.nightLightNote(at: until) == nil)
+            let until = try #require(b.extraNoteUntil)
+            #expect(b.extraNote(at: until.addingTimeInterval(-60)) == b.extraNote)
+            #expect(b.extraNote(at: until) == nil)
         }
     }
 
@@ -100,9 +100,9 @@ struct ReachableTargetsTests {
         #expect(!Self.noted([p]).isEmpty)
         var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(p)) as? [String: Any])
         let blocks = try #require(json["blocks"] as? [[String: Any]])
-        json["blocks"] = blocks.map { b in b.filter { !$0.key.hasPrefix("nightLight") } }
+        json["blocks"] = blocks.map { b in b.filter { !$0.key.hasPrefix("extraNote") } }
         let old = try JSONDecoder().decode(Plan.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(old.blocks.count == p.blocks.count)
-        #expect(old.blocks.allSatisfy { $0.nightLightNote == nil })
+        #expect(old.blocks.allSatisfy { $0.extraNote == nil })
     }
 }
