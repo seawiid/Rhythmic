@@ -158,3 +158,38 @@ What it showed:
 Not changed as a result: the 1 h arrival buffer (Z3). The plan had the traveller in bed 00:55 after a 23:55 landing and it was 03:00 in practice, but he put that down to a slow night at that airport rather than a rule that needs widening.
 
 This field check is what Phase 6, Phase 6B and Phase 7 in `docs/NEXT-UPDATE.md` come from.
+
+## rules-2026.12.8 — light you can act on (v0.7.0)
+
+What changed: when a wrong-direction light window (L1) falls inside a planned sleep on the ground, the sleep pop-up and the Now card now name the time. Flying west it reads "If you wake before HH:MM, keep the lights off and stay in bed…"; flying east, "If you're still awake, keep the lights low until HH:MM…". Nothing new is drawn on the timeline, and no block's time, title or text changed.
+
+**Not shipped:** the second Phase 6 item, capping a stop's target at what its hours can deliver. Built as specified, it added a warning and changed no schedule (see `docs/NEXT-UPDATE.md`, Phase 6).
+
+Chain C, Entebbe stop (landing Thu 10 23:55, departure Sun 13 17:30 EAT; 4.1 h of westward movement available at 1.5 h/day):
+
+| Usual sleep | Shift still needed | Cap would apply | Estimate reaches Entebbe time (shipped) | With the cap | Residual, end of plan 1 | Light blocks starting in last 12 h |
+|---|---|---|---|---|---|---|
+| 22:00–05:00 | 4.0 h | no | Sun 13 15:55 | Sun 13 15:55 | 4.0 h | 0 |
+| 00:30–08:00 | 4.0 h | no | Sun 13 15:55 | Sun 13 15:55 | 4.0 h | 0 |
+| 21:00–05:30 | 4.0 h | no | Sun 13 15:55 | Sun 13 15:55 | 4.0 h | 0 |
+| 23:30–05:30 | 4.0 h | no | Sun 13 15:55 | Sun 13 15:55 | 4.0 h | 0 |
+| 21:30–07:30 | 4.0 h | no | Sun 13 15:55 | Sun 13 15:55 | 4.0 h | 0 |
+| 22:00–05:00, no pre-shift | 5.0 h | yes | not before the flight (Mon 14 07:55) | at departure, Sun 13 17:30 | 5.0 h | 0 |
+| 22:00–05:00, standard pre-shift | 4.0 h | no | Sun 13 15:55 | Sun 13 15:55 | 4.0 h | 0 |
+
+Plan 1 ends at the hand-off (Fri 11 00:00), so its residual is measured before the stop has moved the clock.
+
+The table above is from the Linux test suite, run before the plan length changed below.
+
+Simulator check, iPhone 17 Pro Max, 2026-12-26:
+
+- Westward wording: Entebbe sleep pop-up, Fri 8 Jan 2027 (trip D). Passed.
+- Eastward wording: Singapore sleep pop-up, Tue 19 Jan 2027 (trip D). Passed.
+- Now card: with a temporary SIN → LHR flight, the card showed the line, but still showed "before 23:45" at 01:25. Fixed: the card drops the line once its time has passed, and the pop-up keeps it. Expired case rechecked on screen; the still-valid case is covered by a test.
+- Not checked: trip B's pop-up on screen.
+
+## rules-2026.12.8 — plan length, 3 days after landing
+
+A plan now covers at most 3 days after its own landing (2 before). It still starts 2 days before the first flight. This is a product choice. The extra day adds sleep, light, caffeine and (when on) melatonin advice, and lowers the end-of-plan number: chain A 9.4 h → 7.9 h, chain C 2.6 h → 1.6 h, chain D 2.6 h → 1.6 h (22:00–05:00). A few light blocks on the old last day are trimmed or gone, because the next night's sleep is now in the plan and no light is sought just before it. The golden snapshot was re-recorded after checking those are the only differences in earlier days.
+
+The dates in the rules-2026.12.6 and 12.7 sections above describe the 2-day limit.

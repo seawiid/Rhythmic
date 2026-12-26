@@ -23,8 +23,8 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.7"
-    static let reviewed = "2026-12-09"
+    public static let version = "rules-2026.12.8"
+    static let reviewed = "2026-12-25"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
     static let eastman2005 = "Eastman et al. 2005, Sleep 28(1) — https://pmc.ncbi.nlm.nih.gov/articles/PMC1249488/"
@@ -68,7 +68,7 @@ public enum RuleBook {
              assumptions: "Source-supported for not adapting on a short stay; CDC gives 2 days as an example, not a set threshold. Sleeping on local night and the optional light are product choices. The < 2 h threshold for 'small change' is a proposed default.",
              reviewed: reviewed),
         Rule(id: "S3", title: "Trips in a row",
-             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next. A plan covers at most 2 days after its own landing: if the next trip's plan starts later than that, the days in between have no plan, and the next plan picks up from the carried estimate.",
+             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next. A plan covers at most 3 days after its own landing: if the next trip's plan starts later than that, the days in between have no plan, and the next plan picks up from the carried estimate.",
              basis: .heuristic, sources: [cdc],
              evidenceType: "Product rule. No source covers chained trips; it follows from the average rates in rule C2.",
              assumptions: "Uses the C2 rates at each stop and holds during flights, connections and short stays. Direction at each stop is chosen by S1 from the carried estimate. A trip that leaves from somewhere the last one didn't land (a flight is missing) starts from usual sleep, because the body clock can't be known.",
@@ -92,10 +92,10 @@ public enum RuleBook {
              assumptions: "Eastman 2005: 2 h/day gave no significantly larger advance than 1 h/day and worsened some sleep-log measures. Default 30 min/day ('gentle') is a proposed, more conservative choice. Rest first: the total pre-trip move is capped at 1 h (CDC allows up to 1 h/day for 2–3 days), and never before 21:00 or after an alarm before 04:00. Pre-trip shifting is a small share of a large time change; light after arrival does most of the work. The plan assumes the clock follows the sleep shift. That needs light: moving sleep 1 h/day earlier moved the clock only ~10 min/day in dim light, but ~30–35 min/day with bright light after waking (Revell & Eastman 2005, Fig. 3). Without the light, expect less pre-trip shift than the plan shows. Only when the estimated body clock has settled to local time by the start of the preparation days (always true for the first trip in a row).",
              reviewed: reviewed),
         Rule(id: "L1", title: "Timing of light",
-             plainExplanation: "Light after your body clock's low point moves it earlier; light before it moves it later. So the plan schedules bright light on one side and keeps light low for about 6 hours on the other, depending on which way you need to shift.",
+             plainExplanation: "Light after your body clock's low point moves it earlier; light before it moves it later. So the plan schedules bright light on one side and keeps light low for about 6 hours on the other, depending on which way you need to shift. If that window falls while you're asleep, the sleep block tells you what to do if you're awake inside it.",
              basis: .sourceSupported, sources: [cdc, khalsa2003, stHilaire2012, revell2005, waterhouse2007, serkh2014, sack2010],
              evidenceType: "Clinical guidance, human light-response studies, review, published model",
-             assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate. Windows follow the direction the estimate is moving now, and stop once it reaches local time. At stops under 2 days only optional light is shown.",
+             assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate. Windows follow the direction the estimate is moving now, and stop once it reaches local time. At stops under 2 days only optional light is shown. When the reduce window falls inside planned sleep it is not drawn in the light lane; the sleep block and the Now card name the time instead (rules-2026.12.8). Sleep on a flight is excluded: rule Z6 governs light there.",
              reviewed: reviewed),
         Rule(id: "L2", title: "Daylight vs bright light",
              plainExplanation: "When the sun is up where you are, the plan suggests daylight outdoors. Otherwise it suggests bright indoor light. A phone or laptop screen is not equivalent to daylight. Never look at the sun, and don't reduce visibility while driving or doing anything safety-critical.",
@@ -215,7 +215,7 @@ public struct RuleParameters: Sendable {
     public var smallChangeThreshold = 2.0
     public var largeShiftWarning = 10.0
     public var preparationDays = 2
-    public var postArrivalDays = 2
+    public var postArrivalDays = 3
     public var advanceSleepAllowance = 2.0
     public var delaySleepAllowance = 3.0
     public var airportBufferHours = 3.0
