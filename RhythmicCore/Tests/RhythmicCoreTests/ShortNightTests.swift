@@ -8,6 +8,7 @@ import Testing
 struct ShortNightTests {
     static let shortText = "Your last sleep was about "
     static let sleepyText = "Feeling sleepy around now is normal"
+    static let bodyText = "The plan kept you up past the middle of your body clock's night"
     static let chains = [TestTripsData.chainA, TestTripsData.chainC, TestTripsData.chainD]
     static let params = RuleParameters.current
 
@@ -47,23 +48,22 @@ struct ShortNightTests {
         }
     }
 
-    /// Trip C lands in Entebbe at 23:55, so the arrival night is cut at its start.
-    @Test("Trip C: the day after the arrival night has a window for the profiles whose night is short", arguments: GoldenTests.profiles.indices)
+    /// Trip C lands in Entebbe at 23:55, so the arrival night is cut at its start. At the rules-2026.12.11
+    /// threshold of 30% no profile loses enough sleep for the short-night trigger, and the day after is
+    /// covered by the body-clock trigger instead: bed that night is well past the middle of the body night,
+    /// because the body clock is still on Singapore time. This is the case the first field check raised.
+    @Test("Trip C: every profile gets a window the day after the arrival night, from the body clock",
+          arguments: GoldenTests.profiles.indices)
     func arrivalNight(_ i: Int) throws {
-        let (name, prefs) = GoldenTests.profiles[i]
-        // 00:30–08:00 and 23:30–05:30 lose less than the threshold on that night.
-        let shortProfiles: Set<String> = ["22:00-05:00", "21:00-05:30", "21:30-07:30", "22:00-05:00 off", "22:00-05:00 standard"]
+        let prefs = GoldenTests.profiles[i].1
         let chain = TestTripsData.chainC
         let night = try #require(Self.builder(chain, prefs).makeBlocks().first { $0.kind == .sleep && $0.ruleIDs.contains("Z4") })
-        #expect(Self.isShort(night.span, prefs.sleepHours) == shortProfiles.contains(name))
-        let window = Self.naps(plans(chain, prefs).flatMap(\.blocks)).first { local($0.start, $0.zoneID).hasPrefix("2026-12-11") }
-        #expect((window != nil) == shortProfiles.contains(name))
-        if let window {
-            #expect(window.zoneID == "Africa/Kampala")
-            #expect(window.detail.hasPrefix(Self.shortText + Builder.minutes(night.span.duration / 3600)
-                + ", shorter than your usual " + Builder.minutes(prefs.sleepHours) + "."))
-            #expect(window.isOptional)
-        }
+        #expect(!Self.isShort(night.span, prefs.sleepHours), "no profile is 30% short on the arrival night")
+        let window = try #require(Self.naps(plans(chain, prefs).flatMap(\.blocks))
+            .first { local($0.start, $0.zoneID).hasPrefix("2026-12-11") })
+        #expect(window.zoneID == "Africa/Kampala")
+        #expect(window.detail.hasPrefix(Self.bodyText))
+        #expect(window.isOptional)
     }
 
     @Test("The threshold: exactly short enough gets a window, one minute less doesn't", arguments: GoldenTests.profiles.indices)

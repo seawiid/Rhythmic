@@ -23,8 +23,8 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.10"
-    static let reviewed = "2026-12-25"
+    public static let version = "rules-2026.12.11"
+    static let reviewed = "2026-12-26"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
     static let eastman2005 = "Eastman et al. 2005, Sleep 28(1) — https://pmc.ncbi.nlm.nih.gov/articles/PMC1249488/"
@@ -152,10 +152,10 @@ public enum RuleBook {
              assumptions: "Offered when main sleep on a flight ends at least 3 h before the descent (landing − 45 min). The window is the last 1.5 h before the descent; about 20–90 min suggested. Thresholds are product choices, not evidence-based doses.",
              reviewed: reviewed),
         Rule(id: "N1", title: "Optional short naps",
-             plainExplanation: "On long days, the plan shows a window where a short nap (about 20 minutes) is OK. The window is when it's fine to nap, not how long to sleep. Getting enough rest matters more than following the plan exactly. A window is also offered on the day after a night the plan itself schedules short.",
+             plainExplanation: "On long days, the plan shows a window where a short nap (about 20 minutes) is OK. The window is when it's fine to nap, not how long to sleep. Getting enough rest matters more than following the plan exactly. A window is also offered on the day after a night the plan itself schedules short, and on the day after a night the plan keeps you up past the middle of your body clock's night.",
              basis: .sourceSupported, sources: [cdc],
              evidenceType: "Clinical guidance (20–30 min naps; longer naps may disrupt night sleep)",
-             assumptions: "Offered when a day is at least 1.5 h longer than your usual waking day (and at least 16 h), ending at least 5 h before main sleep. Up to 3 h, placed late in the allowed range. Thresholds are proposed defaults. A night shorter than the traveller's usual sleep by at least 10% of it, or 45 min, whichever is larger, makes the next day eligible even when it isn't a long day (rules-2026.12.9). This is a product threshold, not a clinical one, and no source supports it: the 45 min floor was set so that an arrival night cut to about an hour under usual by a night landing counts, because that is the case the first trip field check raised.",
+             assumptions: "Offered when a day is at least 1.5 h longer than your usual waking day (and at least 16 h), ending at least 5 h before main sleep. Up to 3 h, placed late in the allowed range. Thresholds are proposed defaults. A night shorter than the traveller's usual sleep by at least 30% of it, or 45 min, whichever is larger, makes the next day eligible even when it isn't a long day (rules-2026.12.9, fraction raised from 10% in rules-2026.12.11). A third trigger (rules-2026.12.11): if the plan starts a night's sleep later than halfway through that body night, or schedules no sleep in it at all, the day after is eligible. All three are product thresholds, not clinical ones, and no source supports the numbers. 30% and the halfway point were chosen together: at 30% the short-night trigger fires only on cut-short flight sleep, and the body-clock trigger is what covers an arrival night that is near-normal in length but ends deep in the body night, which is the case the first trip field check raised.",
              reviewed: reviewed),
         Rule(id: "K1", title: "Caffeine cutoff",
              plainExplanation: "Caffeine is fine earlier in the day if you already use it. Stop about 8 hours before planned sleep (10 if you're sensitive). 'Permitted' doesn't mean drink continuously.",
@@ -264,12 +264,18 @@ public struct RuleParameters: Sendable {
     // rules-2026.12.9
     /// A night the plan schedules shorter than the traveller's usual sleep by at least this fraction of
     /// it, or by `shortNightMinDeficitHours`, whichever is larger, makes the next day eligible for an
-    /// optional nap window even when it isn't a long day (rule N1, rules-2026.12.9).
-    public var shortNightDeficitFraction = 0.10
+    /// optional nap window even when it isn't a long day (rule N1, rules-2026.12.9; raised from 0.10 to
+    /// 0.30 in rules-2026.12.11, when N1 gained the body-clock trigger below).
+    public var shortNightDeficitFraction = 0.30
     public var shortNightMinDeficitHours = 0.75
     /// How many evenings after landing at a westward stop explain why the light block is there. Only
     /// evenings whose light block falls inside the estimated body night count (rules-2026.12.9).
     public var bodyNightLightExplainBlocks = 2
+
+    /// N1's third trigger. The traveller counts as kept up past their body clock's midnight when the plan
+    /// starts that night's sleep later than this fraction of their usual sleep into the body night. 0.5 is
+    /// the midpoint of the body night, which scales with how long the traveller normally sleeps.
+    public var napBodyMidpointFraction = 0.5
 
     // rules-2026.12.10
     /// Where inside a prioritise-light window to name the best 30–60 min (rule L2). Advancing, the

@@ -42,9 +42,10 @@ struct ChainTests {
         #expect(Self.hours(ps[2].strategy.shiftHours, 13.8))
         #expect(ps[2].warnings.contains { $0.severity == .caution && $0.message.contains("very large") })
         #expect(Self.hours(ps[2].strategy.estimatedResidualAtEndHours, 7.9))
-        // Only A2 gives advice for Mon 7 and Tue 8 December.
+        // Only A2 gives advice for Mon 7 and Tue 8 December. Taken at 10:00 rather than midday: from
+        // rules-2026.12.11 those days carry a nap window, and caffeine stops an hour before one (K2).
         for day in [7, 8] {
-            let start = Zone.instant(year: 2026, month: 12, day: day, minutesSinceMidnight: 12 * 60, zoneID: "Europe/London")
+            let start = Zone.instant(year: 2026, month: 12, day: day, minutesSinceMidnight: 10 * 60, zoneID: "Europe/London")
             #expect(ps[0].blocks(at: start).filter { $0.kind != .flight }.isEmpty)
             #expect(!ps[1].blocks(at: start).isEmpty)
         }

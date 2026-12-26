@@ -361,3 +361,67 @@ No change. The golden test compares `title` and `detail`, and neither changed.
 2. The Now card during a light block shows the same line.
 3. An in-flight "Seek light" slot shows neither a slice nor an indoor fallback.
 4. Trip B, Wed 10 Feb (the joined slot): one slice line, not several.
+
+## rules-2026.12.11 — naps your body clock asks for (v0.8.1)
+
+**These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+
+What changed:
+- **N1 short night.** The fraction went from 10% to 30% of usual sleep (the 45 min floor stays, and now never binds). At 30% the trigger fires almost only on cut-short flight sleep.
+- **N1 body clock.** A third trigger: the day after a night whose sleep the plan starts later than halfway through the estimated body night, or schedules not at all. The window says "The plan kept you up past the middle of your body clock's night…".
+- One window carries one explanation, in a fixed order: long day, then short night, then body clock.
+
+### What the 30% raise costs, measured before choosing it
+
+Short-night days on trip C. The Entebbe arrival night is 6 h 05 against a usual 7 h — a **13%** deficit — so it drops at 20%, not only at 30%.
+
+| Usual sleep | at 10% (was) | at 20% | at 30% (now) |
+|---|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | Fri 11, Mon 14 | Mon 14 | Mon 14 |
+| 00:30–08:00 | Mon 14 | none | none |
+| 21:00–05:30 | Fri 11 | Fri 11 | none |
+| 23:30–05:30 | Mon 14 | Mon 14 | none |
+| 21:30–07:30 | Fri 11 | none | none |
+
+### Days the body-clock trigger fires
+
+Days carrying the body-clock wording. A day already read as a long day or a short night keeps that wording and is not listed here.
+
+| Usual sleep | Chain C | Chain D |
+|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | Fri 11, Wed 16 | Wed 20 |
+| 00:30–08:00 | Fri 11, Wed 16 | Sun 17, Mon 18, Tue 19, Wed 20 |
+| 21:00–05:30 | Fri 11, Wed 16 | Wed 20 |
+| 23:30–05:30 | Fri 11, Mon 14, Wed 16 | Fri 8, Sun 17, Wed 20 |
+| 21:30–07:30 | Fri 11, Wed 16 | Wed 20 |
+
+**Fri 11 Dec fires for all seven profiles**, and at 30% nothing else covers it. That is the case the field check raised: the night is near-normal in length but ends at 00:55 Entebbe, when the body clock reads about 05:55. Wed 16 is two nights after landing home, still going to bed past the body-night midpoint.
+
+### How often a window appears at all
+
+Counting every N1 window, from any of the three triggers, across the seven profiles:
+
+| Chain | Length | Days with a window |
+|---|---|---|
+| C (SIN ⇄ EBB) | ~10 days | 4–5 |
+| D (Africa chain) | ~15 days | 3–7 |
+| A (SIN → LHR → LAX → SIN) | ~13 days | 9–11 |
+
+Chain A is worth a look in the simulator. Three long-haul legs in 13 days leave the traveller misaligned nearly throughout, and the body-clock trigger alone accounts for 5–7 of those days, so a window appears on most days of the chain. That density is inherent to the chain rather than to the threshold: moving the trigger point later than the midpoint (0.6 or 0.7 of usual sleep into the body night) only takes chain A to 8–10 days, while costing trip C one of its two days. If it reads as noise on screen, it is a one-parameter change.
+
+### Golden snapshot (not re-recorded)
+
+72 single-trip plans gained a nap window against the recorded rules-2026.12.3 output, 69 of them with a "Caffeine OK" block shortened or split around it. The test accepts only those differences; a nap splitting a "Caffeine OK" block in two (caffeine resumes when the window ends, K2) is newly allowed, and that allowance is itself tested.
+
+Against rules-2026.12.10 rather than the golden baseline: 115 nap windows added, 13 removed (the 10% → 30% raise), across 72 of the single-trip plans. No plan gained more than 3.
+
+### Reminders
+
+Unchanged in kind: nap windows still add no reminders. More windows means the "Coffee cutoff approaching" reminder moves earlier on more days, as in rules-2026.12.9.
+
+### Outstanding simulator checks
+
+1. Trip C, Fri 11 Dec: the "Optional nap" window's pop-up now names the body clock, not a short night.
+2. Trip C, Mon 14 Dec: for 22:00–05:00 the pop-up still names the short flight sleep (4 h 10 of 7 h).
+3. Chain A: whether a window on 9–11 of 13 days reads as useful or as noise.
+4. No reminder fires for a nap window.
