@@ -83,13 +83,24 @@ struct ReachableTargetsTests {
         #expect(stopNights.allSatisfy { $0.nightLightNote == nil })
     }
 
+    @Test("The Now card drops the note once its time has passed", arguments: GoldenTests.profiles.indices)
+    func noteExpires(_ i: Int) throws {
+        let notes = Self.noted(plans(TestTripsData.chainC, GoldenTests.profiles[i].1))
+        #expect(!notes.isEmpty)
+        for b in notes {
+            let until = try #require(b.nightLightUntil)
+            #expect(b.nightLightNote(at: until.addingTimeInterval(-60)) == b.nightLightNote)
+            #expect(b.nightLightNote(at: until) == nil)
+        }
+    }
+
     @Test("A plan saved without the note still decodes")
     func oldPlansDecode() throws {
         let p = plan(TestTripsData.b)
         #expect(!Self.noted([p]).isEmpty)
         var json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(p)) as? [String: Any])
         let blocks = try #require(json["blocks"] as? [[String: Any]])
-        json["blocks"] = blocks.map { b in b.filter { $0.key != "nightLightNote" } }
+        json["blocks"] = blocks.map { b in b.filter { !$0.key.hasPrefix("nightLight") } }
         let old = try JSONDecoder().decode(Plan.self, from: JSONSerialization.data(withJSONObject: json))
         #expect(old.blocks.count == p.blocks.count)
         #expect(old.blocks.allSatisfy { $0.nightLightNote == nil })

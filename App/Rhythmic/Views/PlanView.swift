@@ -374,7 +374,7 @@ struct CurrentActionCard: View {
         var sub = "Until \(TimeFmt.clock(end, trip: plan.trip, relativeTo: now))"
         if let s = current.block.displaySubtitle { sub += " · \(s)" }
         return Content(icon: current.block.kind.icon, title: current.block.displayTitle, subtitle: sub,
-                       note: current.block.nightLightNote,
+                       note: current.block.nightLightNote(at: now),
                        next: nextStep(after: now, current: current, items: all))
     }
 
