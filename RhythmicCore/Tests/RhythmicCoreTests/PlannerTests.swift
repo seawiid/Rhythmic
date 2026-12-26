@@ -124,11 +124,11 @@ struct PlannerInvariantTests {
 
 @Suite("Personalisation and scope")
 struct PlannerBehaviourTests {
-    @Test("Demo: horizon is 21 Nov (home) through end of 26 Nov (destination)")
+    @Test("Demo: horizon is 21 Nov (home) through end of 27 Nov (destination)")
     func horizon() {
         let p = plan(Fixtures.namibiaSingapore)
         #expect(local(p.horizon.start, "Africa/Windhoek") == "2026-11-21 00:00")
-        #expect(local(p.horizon.end, "Asia/Singapore") == "2026-11-27 00:00")
+        #expect(local(p.horizon.end, "Asia/Singapore") == "2026-11-28 00:00")
         #expect(p.warnings.contains { $0.message.contains("may still be about") }, "must not imply full recovery")
     }
 

@@ -68,7 +68,7 @@ public enum RuleBook {
              assumptions: "Source-supported for not adapting on a short stay; CDC gives 2 days as an example, not a set threshold. Sleeping on local night and the optional light are product choices. The < 2 h threshold for 'small change' is a proposed default.",
              reviewed: reviewed),
         Rule(id: "S3", title: "Trips in a row",
-             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next. A plan covers at most 2 days after its own landing: if the next trip's plan starts later than that, the days in between have no plan, and the next plan picks up from the carried estimate.",
+             plainExplanation: "When trips follow each other, the plan carries your estimated body clock from one trip to the next. At every stop of 2 days or more it aims for local time; whatever isn't done by the time you leave carries into the next trip. Each trip has its own plan, and one hands over to the next. A plan covers at most 3 days after its own landing: if the next trip's plan starts later than that, the days in between have no plan, and the next plan picks up from the carried estimate.",
              basis: .heuristic, sources: [cdc],
              evidenceType: "Product rule. No source covers chained trips; it follows from the average rates in rule C2.",
              assumptions: "Uses the C2 rates at each stop and holds during flights, connections and short stays. Direction at each stop is chosen by S1 from the carried estimate. A trip that leaves from somewhere the last one didn't land (a flight is missing) starts from usual sleep, because the body clock can't be known.",
@@ -215,7 +215,7 @@ public struct RuleParameters: Sendable {
     public var smallChangeThreshold = 2.0
     public var largeShiftWarning = 10.0
     public var preparationDays = 2
-    public var postArrivalDays = 2
+    public var postArrivalDays = 3
     public var advanceSleepAllowance = 2.0
     public var delaySleepAllowance = 3.0
     public var airportBufferHours = 3.0

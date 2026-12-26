@@ -179,17 +179,26 @@ Chain C, Entebbe stop (landing Thu 10 23:55, departure Sun 13 17:30 EAT; 4.1 h o
 
 Plan 1 ends at the hand-off (Fri 11 00:00), so its residual is measured before the stop has moved the clock.
 
-These results are from the Linux test suite (`ReachableTargetsTests.swift` and the 150 earlier tests, golden snapshot unchanged). **No simulator check was done** and the iOS target was not compiled. Outstanding:
+The table above is from the Linux test suite, run before the plan length changed below.
 
-1. Trip C, the Entebbe nights: tap a Sleep slot; the pop-up shows the extra line naming a time.
-2. ~~Trip C, Sun 13: light windows run up to the flight home.~~ Not applicable: that change wasn't shipped.
-3. The Now card during a sleep block shows the same line (set the day with `-RhythmicDay`).
-4. Trip A1 (westward) and trip B (eastward) show the two different wordings.
-5. Nothing new appears on the timeline itself: no block drawn across the sleep lane.
+Simulator check, iPhone 17 Pro Max, 2026-12-26:
+
+- Westward wording: Entebbe sleep pop-up, Fri 8 Jan 2027 (trip D). Passed.
+- Eastward wording: Singapore sleep pop-up, Tue 19 Jan 2027 (trip D). Passed.
+- Now card: with a temporary SIN → LHR flight, the card showed the line, but still showed "before 23:45" at 01:25. Fixed: the card drops the line once its time has passed, and the pop-up keeps it. Expired case rechecked on screen; the still-valid case is covered by a test.
+- Not checked: trip B's pop-up on screen.
+
+## rules-2026.12.8 — plan length, 3 days after landing
+
+A plan now covers at most 3 days after its own landing (2 before). It still starts 2 days before the first flight. This is a product choice. The extra day adds sleep, light, caffeine and (when on) melatonin advice, and lowers the end-of-plan number: chain A 9.4 h → 7.9 h, chain C 2.6 h → 1.6 h, chain D 2.6 h → 1.6 h (22:00–05:00). A few light blocks on the old last day are trimmed or gone, because the next night's sleep is now in the plan and no light is sought just before it. The golden snapshot was re-recorded after checking those are the only differences in earlier days.
+
+The dates in the rules-2026.12.6 and 12.7 sections above describe the 2-day limit.
 
 ## rules-2026.12.9 — the short night the plan already knows about (v0.7.1)
 
-**These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+**The tables below were computed with the 2-day limit after landing, so later days are missing from them.
+
+These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
 
 What changed:
 - **N1.** A nap window is also offered after a night the plan itself schedules short: shorter than usual sleep by at least 10% of it or 45 min, whichever is larger. This is a product threshold, not a clinical one. The window says "Your last sleep was about X, shorter than your usual Y…".

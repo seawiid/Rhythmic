@@ -47,6 +47,15 @@ public struct PlanBlock: Codable, Hashable, Sendable, Identifiable {
     /// light window to aim for (L2). Optional, so plans saved by older versions still decode. More than
     /// one may apply; they are joined with a blank line.
     public var extraNote: String? = nil
+    /// On a sleep block, the clock time the wrong-direction light line names. Optional, so plans saved
+    /// without it still decode.
+    public var extraNoteUntil: Date? = nil
+
+    /// The extra line while it is still useful: nil once the time it names has passed.
+    public func extraNote(at now: Date) -> String? {
+        if let until = extraNoteUntil, now >= until { return nil }
+        return extraNote
+    }
 
     public var span: TimeSpan { TimeSpan(start, end) }
 }

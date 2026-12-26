@@ -328,7 +328,9 @@ struct Builder {
         let rawReduce = mergeSpans(circadian.filter { $0.kind == .reduceLight }.map(\.span))
         for s in sleeps {
             var sleep = block(.sleep, s.span, title: "Sleep", detail: s.note, rules: s.rules, segmentID: s.segmentID)
-            if s.segmentID == nil { sleep.extraNote = nightLightNote(for: s.span, reduce: rawReduce, zoneID: sleep.zoneID) }
+            if s.segmentID == nil, let night = nightLightNote(for: s.span, reduce: rawReduce, zoneID: sleep.zoneID) {
+                (sleep.extraNote, sleep.extraNoteUntil) = (night.note, night.until)
+            }
             blocks.append(sleep)
         }
         for r in rests {
@@ -377,15 +379,16 @@ struct Builder {
 
     /// What to do if awake inside the longest overlap of this sleep with a wrong-direction light window.
     /// Nil when the overlap is under 30 min, the plan isn't shifting then, or light is only optional.
-    func nightLightNote(for sleep: TimeSpan, reduce: [TimeSpan], zoneID: String) -> String? {
+    func nightLightNote(for sleep: TimeSpan, reduce: [TimeSpan], zoneID: String) -> (note: String, until: Date)? {
         guard let overlap = reduce.compactMap({ sleep.intersection($0) }).max(by: { $0.duration < $1.duration }),
               overlap.duration >= 30 * 60 else { return nil }
         let (sign, gentle) = track.lightState(at: overlap.start)
         guard sign != 0, !gentle else { return nil }
         let until = Self.hhmm(overlap.end, zoneID)
-        return sign < 0
+        let note = sign < 0
             ? "If you wake before \(until), keep the lights off and stay in bed. Light before then pulls your body clock the wrong way."
             : "If you're still awake, keep the lights low until \(until). Light before then pulls your body clock the wrong way."
+        return (note, overlap.end)
     }
 
     /// On the first evenings of a westward stop that have a light block inside the traveller's estimated

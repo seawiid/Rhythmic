@@ -6,6 +6,7 @@ Build from this spec, not from the summary in `docs/NEXT-UPDATE.md`.
 **Build note (2026-12-25): only 6.1 was shipped.** 6.2 as written below changes no schedule (the cap only
 applies when the old ramp already ran past the departure), and on trip C with 22:00–05:00 it doesn't apply
 at all. Expected consequences, tests 1 and 3, and simulator check 2 don't hold. See `docs/NEXT-UPDATE.md`.
+**Decided 2026-12-26: 6.2 is dropped.**
 
 Branch `feature/reachable-targets`. Version **v0.7.0**, rules version **rules-2026.12.8**.
 
