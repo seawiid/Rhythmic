@@ -83,6 +83,10 @@ struct Builder {
 
     static func round15(_ d: Date) -> Date { Date(timeIntervalSince1970: (d.timeIntervalSince1970 / 900).rounded() * 900) }
 
+    static func appending(_ note: String?, _ more: String) -> String {
+        note.map { $0 + "\n\n" + more } ?? more
+    }
+
     static func fmtH(_ h: Double) -> String { h == h.rounded() ? String(Int(h)) : String(format: "%.1f", h) }
 
     // MARK: - Sleep (rules P1, Z1, Z2, Z3)
@@ -325,7 +329,7 @@ struct Builder {
         for s in sleeps {
             var sleep = block(.sleep, s.span, title: "Sleep", detail: s.note, rules: s.rules, segmentID: s.segmentID)
             if s.segmentID == nil, let night = nightLightNote(for: s.span, reduce: rawReduce, zoneID: sleep.zoneID) {
-                (sleep.nightLightNote, sleep.nightLightUntil) = (night.note, night.until)
+                (sleep.extraNote, sleep.extraNoteUntil) = (night.note, night.until)
             }
             blocks.append(sleep)
         }
@@ -338,8 +342,8 @@ struct Builder {
                                     : "Rest if you can find a quiet space, up to about 90 min. Your main sleep comes later, in a bed.",
                                 minutes: 20...90, optional: true, rules: r.rules, segmentID: r.segmentID))
         }
-        for n in naps {
-            blocks.append(block(.nap, n, title: "Optional nap", detail: "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length.", minutes: 20...30, optional: true, rules: ["N1"], segmentID: trip.segment(airborneAt: n.start)?.id))
+        for (n, detail) in naps {
+            blocks.append(block(.nap, n, title: "Optional nap", detail: detail, minutes: 20...30, optional: true, rules: ["N1"], segmentID: trip.segment(airborneAt: n.start)?.id))
         }
         for r in reduceSpans.flatMap(splitAtFlights) {
             let seg = trip.segment(airborneAt: r.start)
@@ -353,11 +357,11 @@ struct Builder {
                                 detail: seg != nil ? "Screens dim and the reading light off. Get your eye mask and earplugs ready." : "Dim the lights and slow down before bed.",
                                 rules: ["L3"], segmentID: seg?.id))
         }
-        for p in prioritizeSpans.flatMap(splitAtFlights) { blocks += lightBlocks(.prioritizeLight, p) }
+        blocks += explainingEveningLight(prioritizeSpans.flatMap(splitAtFlights).flatMap { lightBlocks(.prioritizeLight, $0) }, sleeps: sleeps)
         for h in helpfulSpans.flatMap(splitAtFlights) { blocks += lightBlocks(.lightHelpful, h) }
 
         // Caffeine (rules K1, K2, K3)
-        if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps + restSpans) }
+        if prefs.caffeine != .none { blocks += caffeineBlocks(sleeps: sleepSpans, naps: naps.map(\.0) + restSpans) }
 
         // Melatonin (rules M1, M3): timing advice, only for a traveller who opted in.
         if prefs.usesMelatonin { blocks += melatoninBlocks(sleeps: sleeps) }
@@ -387,12 +391,80 @@ struct Builder {
         return (note, overlap.end)
     }
 
+    /// On the first evenings of a westward stop that have a light block inside the traveller's estimated
+    /// body night, the block says why it is there. The block must fall in that body night: the line claims
+    /// the body clock "still thinks it's the middle of the night", so it is only shown where the estimate
+    /// says exactly that. On a large westward shift the block can sit in the local afternoon and the line
+    /// is still right; in the local evening after the estimate has caught up it would be wrong, and isn't
+    /// shown. A block may still be in pieces here (daylight, then dark), so evenings are counted, not
+    /// pieces. `blocks` must be in time order.
+    func explainingEveningLight(_ blocks: [PlanBlock], sleeps: [SleepPiece]) -> [PlanBlock] {
+        let bodyNight = bodyNights(extendedEarly: 0, late: 0)
+        var explained: [Int: Set<Date>] = [:]   // per stop: the bedtimes of the evenings that carry the line
+        return blocks.map { block in
+            guard block.segmentID == nil else { return block }
+            let (sign, gentle) = track.lightState(at: block.start)
+            guard sign < 0, !gentle,
+                  let stop = track.stops.last(where: { $0.arrival <= block.start }), !stop.isShort, stop.sign < 0,
+                  let bed = sleeps.first(where: { $0.segmentID == nil && $0.span.start > block.start })?.span.start,
+                  bed.timeIntervalSince(block.end) <= 6 * 3600,
+                  bodyNight.contains(where: { block.span.overlaps($0) }) else { return block }
+            var evenings = explained[stop.tripIndex] ?? []
+            guard evenings.contains(bed) || evenings.count < params.bodyNightLightExplainBlocks else { return block }
+            evenings.insert(bed)
+            explained[stop.tripIndex] = evenings
+            var x = block
+            x.extraNote = Self.appending(x.extraNote, "Feeling sleepy around now is normal: your body clock still thinks it's the middle of the night. Staying up in bright light is what moves it later, so try not to doze off before your planned bedtime.")
+            return x
+        }
+    }
+
+    // MARK: - Best light (rule L2)
+
+    /// The hour inside each prioritise-light window where the response curves put the strongest effect,
+    /// from the same low points and direction as `lightWindows()`.
+    func bestLightSlices() -> [TimeSpan] {
+        bodyClockLowPoints().compactMap { t in
+            let (sign, gentle) = track.lightState(at: t)
+            guard sign != 0, !gentle else { return nil }
+            let start = t.adding(hours: sign > 0 ? params.bestLightAfterTminHours : -params.bestLightBeforeTminHours)
+            return TimeSpan(start, start.adding(hours: params.bestLightSliceHours))
+        }
+    }
+
+    /// Names the best 30–60 min on every prioritise-light block on the ground, and says what to do
+    /// indoors. A block under 40 min is already that short, so it gets no time named. When less than
+    /// 30 min of the slice is left in the block (a flight, sunrise or sleep cut it), the block's first
+    /// hour is named instead.
+    ///
+    /// Blocks on a flight are left alone. The timeline draws a block's times in `clockZoneID(at:)`,
+    /// the place last landed, while `PlanBlock.zoneID` is `zoneID(at:)`, which switches to the
+    /// destination at takeoff: naming a clock time in flight would contradict the slot it sits on.
+    /// The app avoids clock times in flight for the same reason (see `NotificationPlanner`).
+    func namingBestLight(_ blocks: [PlanBlock], slices: [TimeSpan]) -> [PlanBlock] {
+        blocks.map { block in
+            guard block.kind == .prioritizeLight, block.segmentID == nil else { return block }
+            var x = block
+            if block.span.duration >= 40 * 60 {
+                let overlap = slices.compactMap { block.span.intersection($0) }.max { $0.duration < $1.duration }
+                let best = overlap.flatMap { $0.duration >= 30 * 60 ? $0 : nil }
+                    ?? TimeSpan(block.start, min(block.end, block.start.adding(hours: params.bestLightSliceHours)))
+                x.extraNote = Self.appending(x.extraNote, "Best 30–60 min: \(Self.hhmm(best.start, block.zoneID))–\(Self.hhmm(best.end, block.zoneID)).")
+            }
+            if block.segmentID == nil {
+                x.extraNote = Self.appending(x.extraNote, "If you can't get outside then, sit by the brightest window you can or turn every light on for that time: weaker than daylight, but much better than nothing.")
+            }
+            return x
+        }
+    }
+
     // MARK: - Plans
 
     /// One plan per trip. The earlier plan ends where the next begins; both come from the same calculation.
     func buildPlans() -> [Plan] {
         let all = makeBlocks()
         let n = trips.count
+        let slices = bestLightSlices()
         // A hand-off at local midnight would cut that night's sleep in two: move it to when the sleep ends.
         let groundSleeps = all.filter { $0.kind == .sleep && $0.segmentID == nil }
         let boundaries = (0..<max(0, n - 1)).map { k -> Date in
@@ -419,7 +491,9 @@ struct Builder {
                 var x = blk; x.start = c.start; x.end = c.end; return x
             }
             blocks.sort { ($0.start, $0.kind.rawValue, $0.end) < ($1.start, $1.kind.rawValue, $1.end) }
-            blocks = Self.joinTouchingLight(blocks)
+            // The best-slice line (L2) is added after the join, so a joined slot carries exactly one. The
+            // evening-sleepiness line is added before it and carried through the merge; keep that order.
+            blocks = namingBestLight(Self.joinTouchingLight(blocks), slices: slices)
 
             let stop = track.stops[k]
             let direction: ShiftDirection = stop.isShort ? .none : stop.sign > 0 ? .advance : stop.sign < 0 ? .delay : .none
@@ -517,6 +591,7 @@ struct Builder {
         m.end = max(a.end, b.end)
         m.ruleIDs = a.ruleIDs + b.ruleIDs.filter { !a.ruleIDs.contains($0) }
         m.isOptional = a.isOptional && b.isOptional
+        m.extraNote = a.extraNote ?? b.extraNote
         if a.segmentID != b.segmentID { m.segmentID = nil }
         if a.recommendedMinutes != b.recommendedMinutes { m.recommendedMinutes = a.recommendedMinutes ?? b.recommendedMinutes }
         if a.title != b.title || a.detail != b.detail {
@@ -687,24 +762,29 @@ struct Builder {
 
     // MARK: Naps
 
-    func napWindows(sleeps: [TimeSpan], avoid: [TimeSpan]) -> [TimeSpan] {
+    func napWindows(sleeps: [TimeSpan], avoid: [TimeSpan]) -> [(TimeSpan, String)] {
         var logistics: [TimeSpan] = []
         for s in trip.segments {
             logistics.append(TimeSpan(s.departure.adding(hours: -params.airportBufferHours), s.departure.adding(minutes: params.flightSettleMinutes)))
             logistics.append(TimeSpan(s.arrival.adding(minutes: -params.flightDescentMinutes), s.arrival.adding(hours: params.arrivalBufferHours)))
         }
-        var out: [TimeSpan] = []
+        var out: [(TimeSpan, String)] = []
         for (a, b) in zip(sleeps, sleeps.dropFirst()) {
             let awake = TimeSpan(a.end, b.start)
-            // Only offer naps on days notably longer than usual (habitual wake span + margin).
+            // Offer naps on days notably longer than usual, or after a night the plan schedules short.
             let threshold = max(params.napAwakeThresholdHours, 24 - L + params.napExtraAwakeHours)
-            guard awake.duration >= threshold * 3600 else { continue }
+            let deficit = max(L * params.shortNightDeficitFraction, params.shortNightMinDeficitHours)
+            let shortNight = a.duration <= (L - deficit) * 3600 + 1   // 1 s of slack for rounding in L
+            guard awake.duration >= threshold * 3600 || shortNight else { continue }
             let allowedSpan = TimeSpan(a.end.adding(hours: 6), b.start.adding(hours: -params.napMinGapBeforeSleepHours))
             guard !allowedSpan.isEmpty else { continue }
             let pieces = allowedSpan.subtracting(logistics + avoid)
             guard let best = pieces.max(by: { $0.duration < $1.duration }), best.duration >= 30 * 60 else { continue }
             // Latest part of the allowed range: most useful on long travel days, still ≥ 5 h before sleep.
-            out.append(TimeSpan(max(best.start, best.end.adding(hours: -params.napWindowMaxHours)), best.end))
+            let detail = shortNight && awake.duration < threshold * 3600
+                ? "Your last sleep was about \(Self.minutes(a.duration / 3600)), shorter than your usual \(Self.minutes(L)). A short nap of 20–30 min any time in this window is fine if you need it. The window isn't a sleep length."
+                : "A short nap of 20–30 min, any time in this window, if you need it. The window isn't a sleep length."
+            out.append((TimeSpan(max(best.start, best.end.adding(hours: -params.napWindowMaxHours)), best.end), detail))
         }
         return out
     }
