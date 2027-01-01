@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import RhythmicCore
 
-/// A plan covers 2 days before its first flight and 2 days after its own last arrival (3 day boundaries
+/// A plan covers 2 days before its first flight and 3 days after its own last arrival (4 day boundaries
 /// counting the landing day), even when a later trip is linked and starts days afterwards.
 @Suite("Plan length")
 struct PlanLengthTests {
@@ -16,7 +16,7 @@ struct PlanLengthTests {
         (ClockTime(22, 0), ClockTime(5, 0)), (ClockTime(23, 0), ClockTime(7, 0)), (ClockTime(0, 0), ClockTime(8, 0)), (ClockTime(21, 0), ClockTime(4, 30)),
     ]
 
-    @Test("Windhoek → Singapore, linked to a trip days later, ends 2 days after landing; the next plan starts at its own preparation", arguments: profiles.indices)
+    @Test("Windhoek → Singapore, linked to a trip days later, ends 3 days after landing; the next plan starts at its own preparation", arguments: profiles.indices)
     func windhoek(_ i: Int) {
         var p = Preferences.demo
         p.bedtime = Self.profiles[i].0; p.wakeTime = Self.profiles[i].1
@@ -25,14 +25,14 @@ struct PlanLengthTests {
         let ps = plans(chain, p)
         let d4 = ps[3], e1 = ps[4]
         #expect(local(d4.horizon.start, "Africa/Windhoek").hasPrefix("2027-01-15"), "starts with the preparation days: \(local(d4.horizon.start, "Africa/Windhoek"))")
-        // Landed Mon 18 Jan: the plan stops at the start of Thu 21 Jan, six days in all.
-        #expect(local(d4.horizon.end, "Asia/Singapore") == "2027-01-21 00:00")
+        // Landed Mon 18 Jan: the plan stops at the start of Fri 22 Jan, seven days in all.
+        #expect(local(d4.horizon.end, "Asia/Singapore") == "2027-01-22 00:00")
         #expect(d4.horizon.end < e1.horizon.start, "the days between have no plan")
         #expect(local(e1.horizon.start, "Asia/Singapore").hasPrefix("2027-01-23"), "starts on its first preparation day: \(local(e1.horizon.start, "Asia/Singapore"))")
-        #expect(d4.warnings.contains { $0.message.contains("covers 2 days after arrival") && $0.message.contains("plan starts") })
+        #expect(d4.warnings.contains { $0.message.contains("covers 3 days after arrival") && $0.message.contains("plan starts") })
     }
 
-    @Test("Every plan in every chain ends within 3 day boundaries of its own landing, and plans never overlap", arguments: profiles.indices)
+    @Test("Every plan in every chain ends within 4 day boundaries of its own landing, and plans never overlap", arguments: profiles.indices)
     func everyPlan(_ i: Int) {
         var p = Preferences.demo
         p.bedtime = Self.profiles[i].0; p.wakeTime = Self.profiles[i].1
@@ -40,17 +40,17 @@ struct PlanLengthTests {
             let ps = plans(chain, p)
             for (k, plan) in ps.enumerated() {
                 let t = chain[k]
-                let limit = Zone.startOfLocalDay(t.arrival, t.destinationZoneID, addingDays: 3)
+                let limit = Zone.startOfLocalDay(t.arrival, t.destinationZoneID, addingDays: 4)
                 #expect(plan.horizon.end <= limit, "plan \(t.id)")
                 if k > 0 { #expect(ps[k - 1].horizon.end <= plan.horizon.start, "plans \(chain[k - 1].id) and \(t.id) overlap") }
             }
         }
     }
 
-    /// Westward out and back a week later: the first plan ends 2 days after landing with the clock still behind.
+    /// Westward out and back a week later: the first plan ends 3 days after landing with the clock still behind.
     static let westOutAndBack: [Trip] = [
-        Trip(id: "w1", segments: [TestTripsData.leg("w1", "SIN", "LHR", (2027, 3, 4, 23, 0), (2027, 3, 5, 6, 0))]),
-        Trip(id: "w2", segments: [TestTripsData.leg("w2", "LHR", "SIN", (2027, 3, 11, 21, 0), (2027, 3, 12, 17, 0))]),
+        Trip(id: "w1", segments: [TestTripsData.leg("w1", "SIN", "GRU", (2027, 3, 4, 23, 0), (2027, 3, 5, 13, 0))]),
+        Trip(id: "w2", segments: [TestTripsData.leg("w2", "GRU", "SIN", (2027, 3, 12, 1, 0), (2027, 3, 13, 9, 0))]),
     ]
 
     @Test("The gap warning gives the advice for the direction of the stop: delay after a westward stop, advance after an eastward one", arguments: profiles.indices)
@@ -62,7 +62,7 @@ struct PlanLengthTests {
         let west = westPlans[0]
         #expect(west.horizon.end < westPlans[1].horizon.start, "there is a gap")
         #expect(west.strategy.direction == .delay)
-        let westText = west.warnings.map(\.message).first { $0.contains("covers 2 days after arrival") } ?? ""
+        let westText = west.warnings.map(\.message).first { $0.contains("covers 3 days after arrival") } ?? ""
         #expect(westText.contains("late afternoon and evening"), "\(westText)")
         #expect(!westText.contains("daylight in the morning"), "\(westText)")
         #expect(westText.contains("your body clock may still be about"), "\(westText)")
@@ -70,7 +70,7 @@ struct PlanLengthTests {
         // East (Windhoek → Singapore): morning light.
         let d4 = plans(TestTripsData.chainD + Self.later, p)[3]
         #expect(d4.strategy.direction == .advance)
-        let eastText = d4.warnings.map(\.message).first { $0.contains("covers 2 days after arrival") } ?? ""
+        let eastText = d4.warnings.map(\.message).first { $0.contains("covers 3 days after arrival") } ?? ""
         #expect(eastText.contains("daylight in the morning"), "\(eastText)")
         #expect(!eastText.contains("late afternoon"), "\(eastText)")
     }

@@ -25,7 +25,7 @@ public enum LiveTrip {
     }
 
     /// When `live` has not started yet and the plan before it in its chain has already ended, now falls in the
-    /// gap between the two (a plan stops 2 days after its own landing, rule S3). Returns that ended plan, whose
+    /// gap between the two (a plan stops 3 days after its own landing, rule S3). Returns that ended plan, whose
     /// after-plan advice is what to follow until `live` starts. Nil when there is no gap.
     public static func gapPlan(before live: Plan, trips: [Trip], preferences p: Preferences, now: Date, planner: Planner = Planner()) -> Plan? {
         guard live.horizon.start > now, let previousID = live.previousTripID,

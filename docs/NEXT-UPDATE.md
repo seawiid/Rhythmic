@@ -199,14 +199,16 @@ It's opt-in and off by default: "I use melatonin". It adds timing advice only. T
 
 Branch `feature/reachable-targets`. One rules version, `rules-2026.12.8`, covers both items. They come from the first field check of a Rhythmic plan against a real flown trip: **read "Real trip C — flown 10–17 Dec 2026" in `docs/TEST-TRIPS.md` before starting.** One traveller, one trip, so these are judgement calls on a single diary, not findings.
 
+**Status (2026-12-26): done.** 6.1 built (rules-2026.12.8) and checked in the simulator. **6.2 is dropped** (user's decision, 2026-12-26). The plan also now runs at most 3 days after landing instead of 2.
+
 ### 6.1 — Light advice for the hours you're awake when you shouldn't be
 
 The reduce-light window (L1) is resolved with `sleep > circadian reduce`, so a window that falls inside planned sleep is never shown. On a westward stop that window is almost entirely inside the night, which is exactly when a westward traveller is awake. On trip C it was 23:30–05:30 and 01:00–07:00 EAT; the traveller woke inside it on both nights and put the lights on at 04:00, which advances the clock and works against the stop.
 
-- [ ] Keep the overlap resolution as it is for the timeline — don't start drawing reduce blocks across the sleep lane — but make the window reachable. Recommended: a line on the sleep block's own detail naming the time ("If you wake before 05:30, keep the lights off and stay in bed; light before then pulls your body clock the wrong way"). **Open choice for the Opus session:** that, or a visible light-lane block under the sleep block. The user has previously chosen less clutter over more blocks (Phase 2B), so the sleep-block line is the safer default.
-- [ ] The same line belongs on the Now card while that sleep block is current, since that is what a traveller awake at 03:00 actually looks at.
-- [ ] Say it in both directions. Eastward the mirrored window sits in the late evening, where it matters for anyone who stays up.
-- [ ] No new evidence needed: `EVIDENCE.md` already carries Khalsa 2003 and Revell & Eastman 2005 for light after the low point advancing the clock. Don't add claims beyond those.
+- [x] Keep the overlap resolution as it is for the timeline — don't start drawing reduce blocks across the sleep lane — but make the window reachable. Recommended: a line on the sleep block's own detail naming the time ("If you wake before 05:30, keep the lights off and stay in bed; light before then pulls your body clock the wrong way"). **Open choice for the Opus session:** that, or a visible light-lane block under the sleep block. The user has previously chosen less clutter over more blocks (Phase 2B), so the sleep-block line is the safer default.
+- [x] The same line belongs on the Now card while that sleep block is current, since that is what a traveller awake at 03:00 actually looks at.
+- [x] Say it in both directions. Eastward the mirrored window sits in the late evening, where it matters for anyone who stays up.
+- [x] No new evidence needed: `EVIDENCE.md` already carries Khalsa 2003 and Revell & Eastman 2005 for light after the low point advancing the clock. Don't add claims beyond those.
 
 ### 6.2 — Don't claim an adjustment the stop isn't long enough for
 
@@ -217,11 +219,15 @@ S3 aims every stop of 2 days or more at full local time, and the estimate runs a
 - [ ] **This is not partial hold-back.** The user rejected that on 2026-12-09 and confirmed it again on 2026-12-17: he needs to work at the destination, and staying near home time on a westward stop is what produces the 02:00 starts. The target is still "as adjusted as possible" — the change is that the plan stops claiming it got there when the days don't allow it.
 - [ ] Decide what counts as the nights available at a stop (nights in a bed? hours between landing and the next departure?) and write the choice into the rule's assumptions.
 
+#### 6.2 dropped (2026-12-26)
+
+The cap (elapsed time × the C2 rate) was built and compared on chains A, C and D across seven sleep profiles: it changed no block, dose or residual, so it was not shipped. Keeping light advice on for longer was also set aside: on trip C it would have added only the last 90 minutes before the flight. What trip C suggests is that the C2 delay rate may be optimistic; one trip is not enough to change it. Look again after more flown trips.
+
 ### Both items
 
-- [ ] Bump `RuleBook.version` to `rules-2026.12.8` and keep `RuleBook.all` and `docs/EVIDENCE.md` in step.
-- [ ] Run the engine across several usual-sleep profiles, not just 22:00–05:00, and show the user a table. A fix that only suits his own sleep pattern is not a fix (see Phase 1 and the golden profiles).
-- [ ] Update the golden tests and record the results in `docs/TEST-TRIPS.md`.
+- [x] Bump `RuleBook.version` to `rules-2026.12.8` and keep `RuleBook.all` and `docs/EVIDENCE.md` in step.
+- [x] Run the engine across several usual-sleep profiles, not just 22:00–05:00, and show the user a table. A fix that only suits his own sleep pattern is not a fix (see Phase 1 and the golden profiles).
+- [x] Golden tests (no re-record needed; no block changed) and results recorded in `docs/TEST-TRIPS.md`.
 
 ## Phase 6B — The short night the plan already knows about → v0.7.1 · Sonnet
 

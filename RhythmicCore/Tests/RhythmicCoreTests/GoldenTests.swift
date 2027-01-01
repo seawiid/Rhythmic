@@ -38,6 +38,8 @@ struct GoldenTests {
 
     static func iso(_ d: Date) -> String { ISO8601DateFormatter().string(from: d) }
 
+    // `PlanBlock.nightLightNote` (rules-2026.12.8) is deliberately not described here, so the recorded
+    // blocks stay comparable. It is covered by ReachableTargetsTests.
     static func describe(_ p: Plan) -> [String] {
         var lines = ["horizon \(iso(p.horizon.start)) \(iso(p.horizon.end))",
                      "strategy \(p.strategy.zoneDifferenceHours) \(p.strategy.direction.rawValue) \(p.strategy.shiftHours) \(p.strategy.estimatedResidualAtEndHours)"]

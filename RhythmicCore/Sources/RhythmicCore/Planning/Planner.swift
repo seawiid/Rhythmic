@@ -319,8 +319,15 @@ struct Builder {
         // Naps (rule N1) — avoid prioritise-light windows, rests and airport logistics.
         let naps = napWindows(sleeps: sleepSpans, avoid: prioritizeSpans + restSpans.map { TimeSpan($0.start.adding(hours: -2), $0.end.adding(hours: 2)) })
 
+        // L1's reduce window is never drawn across the sleep lane (above), but a traveller awake inside it
+        // needs to know: the sleep block carries the time instead. Flight sleep is left out: Z6 governs it.
+        let rawReduce = mergeSpans(circadian.filter { $0.kind == .reduceLight }.map(\.span))
         for s in sleeps {
-            blocks.append(block(.sleep, s.span, title: "Sleep", detail: s.note, rules: s.rules, segmentID: s.segmentID))
+            var sleep = block(.sleep, s.span, title: "Sleep", detail: s.note, rules: s.rules, segmentID: s.segmentID)
+            if s.segmentID == nil, let night = nightLightNote(for: s.span, reduce: rawReduce, zoneID: sleep.zoneID) {
+                (sleep.nightLightNote, sleep.nightLightUntil) = (night.note, night.until)
+            }
+            blocks.append(sleep)
         }
         for r in rests {
             blocks.append(block(.nap, r.span, title: "Optional rest",
@@ -364,6 +371,20 @@ struct Builder {
         }
 
         return blocks
+    }
+
+    /// What to do if awake inside the longest overlap of this sleep with a wrong-direction light window.
+    /// Nil when the overlap is under 30 min, the plan isn't shifting then, or light is only optional.
+    func nightLightNote(for sleep: TimeSpan, reduce: [TimeSpan], zoneID: String) -> (note: String, until: Date)? {
+        guard let overlap = reduce.compactMap({ sleep.intersection($0) }).max(by: { $0.duration < $1.duration }),
+              overlap.duration >= 30 * 60 else { return nil }
+        let (sign, gentle) = track.lightState(at: overlap.start)
+        guard sign != 0, !gentle else { return nil }
+        let until = Self.hhmm(overlap.end, zoneID)
+        let note = sign < 0
+            ? "If you wake before \(until), keep the lights off and stay in bed. Light before then pulls your body clock the wrong way."
+            : "If you're still awake, keep the lights low until \(until). Light before then pulls your body clock the wrong way."
+        return (note, overlap.end)
     }
 
     // MARK: - Plans
@@ -461,6 +482,12 @@ struct Builder {
     static func dayLabel(_ d: Date, _ zoneID: String) -> String {
         let f = DateFormatter()
         f.timeZone = TimeZone(identifier: zoneID); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "EEE d MMM"
+        return f.string(from: d)
+    }
+
+    static func hhmm(_ d: Date, _ zoneID: String) -> String {
+        let f = DateFormatter()
+        f.timeZone = TimeZone(identifier: zoneID); f.locale = Locale(identifier: "en_GB"); f.dateFormat = "HH:mm"
         return f.string(from: d)
     }
 

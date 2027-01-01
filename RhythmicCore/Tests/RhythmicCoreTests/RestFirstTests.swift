@@ -59,7 +59,7 @@ struct RestFirstTests {
     func londonNights() {
         let p = plan(Self.london, Self.prefs)
         let ground = sleeps(p).filter { $0.segmentID == nil && $0.start > Self.london.arrival && $0.end < p.horizon.end }
-        #expect(ground.map { span($0, "Europe/London") } == ["2026-12-06 21:00 – 04:00", "2026-12-07 21:00 – 04:00"])
+        #expect(ground.map { span($0, "Europe/London") } == ["2026-12-06 21:00 – 04:00", "2026-12-07 21:00 – 04:00", "2026-12-08 22:00 – 05:00"])
     }
 
     @Test("Before London: no light advice in the hour before bed")
