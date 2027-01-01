@@ -252,6 +252,21 @@ Branch `feature/working-day-light`. Rules version `rules-2026.12.10`. The travel
 
 ---
 
+## Phase 8 — Naps your body clock asks for → v0.8.1 · Opus spec and build · ✅ done 2026-12-26
+
+Branch `feature/body-clock-nap`. Rules version `rules-2026.12.11`. Two changes to N1, asked for by the user and measured before either was built. Spec: `docs/specs/PHASE-8-BODY-CLOCK-NAP.md`. Results in `docs/TEST-TRIPS.md`.
+
+**Status:** built on the Linux engine, 176 tests pass, **not yet checked in the simulator**. The golden snapshot was not re-recorded.
+
+- [x] Short-night fraction 10% → 30% of usual sleep. Measured at 10 / 20 / 30% across the seven profiles on trips C and D first. The user's hypothesis was right and then some: the Entebbe arrival night is 6 h 05 of a usual 7 h, a **13%** deficit, so it drops at 20% as well as at 30%.
+- [x] A third trigger on the body clock: the day after a night whose sleep the plan starts later than **halfway through the estimated body night**, or schedules not at all. Fires on Fri 11 Dec for all seven profiles, so it covers the arrival night the 30% raise drops — and for a better reason, since that night is near-normal in length but ends when the body clock reads about 05:55.
+- [x] **Decisions (the user, 2026-12-26):** 30% together with the new trigger, and the midpoint definition. Two alternatives were measured and rejected: literal body-clock midnight (fires on ordinary nights for a late-bedtime sleeper) and the C1 low point (never fires for the 00:30–08:00 profile).
+- [x] Both thresholds are declared in `EVIDENCE.md` as product choices with no source behind them.
+
+**Open question for the simulator, not a defect.** On chain A — three long-hauls in 13 days — a window now appears on 9 to 11 days. That density is inherent to the chain, not to the threshold: moving the trigger later than the midpoint only takes it to 8–10 while costing trip C a day. If it reads as noise, `napBodyMidpointFraction` is a one-parameter change.
+
+---
+
 ## Later (after Phase 4, any order) · Sonnet
 
 ### Before any public release

@@ -82,6 +82,23 @@ struct GoldenTests {
                 }
             }
         }
+        // A nap can also split a Caffeine OK block in two: caffeine is fine again once the window ends (K2).
+        // The same removed block explains both halves, so this pass doesn't skip one already matched above.
+        let napEnds = Set(naps.compactMap { f.date(from: $0.components(separatedBy: " ")[2]) }.map { iso($0) })
+        for new in added where new.hasPrefix("caffeineOK ") && !out.added.contains(new) {
+            var parts = new.components(separatedBy: " ")
+            guard napEnds.contains(parts[1]) else { continue }
+            let newStart = parts[1]
+            for old in removed where old.hasPrefix("caffeineOK ") {
+                let was = old.components(separatedBy: " ")
+                parts[1] = was[1]
+                // Same end and text, and it used to start earlier.
+                if parts.joined(separator: " ") == old && was[1] < newStart {
+                    out.removed.insert(old); out.added.insert(new)
+                    break
+                }
+            }
+        }
         return out
     }
 
@@ -95,6 +112,16 @@ struct GoldenTests {
         #expect(!accepted(ok("2026-12-14T09:00:00Z"), naps: []))
         #expect(!accepted(ok("2026-12-14T08:45:00Z"), naps: [nap]))
         #expect(!accepted(ok("2026-12-14T09:00:00Z", start: "2026-12-14T02:00:00Z"), naps: [nap]))
+        // The second half: caffeine resumes at the nap's end, keeping the end and text of the block it
+        // came from. Here the nap falls inside a Caffeine OK block that used to run 01:00–13:00.
+        let split = ok("2026-12-14T13:00:00Z")
+        func acceptedSplit(_ new: String, naps: [String]) -> Bool {
+            !Self.cutForNaps(removed: [split], added: [new], naps: naps).added.isEmpty
+        }
+        #expect(acceptedSplit(ok("2026-12-14T13:00:00Z", start: "2026-12-14T11:00:00Z"), naps: [nap]))
+        #expect(!acceptedSplit(ok("2026-12-14T13:00:00Z", start: "2026-12-14T11:00:00Z"), naps: []))
+        #expect(!acceptedSplit(ok("2026-12-14T13:00:00Z", start: "2026-12-14T11:30:00Z"), naps: [nap]))
+        #expect(!acceptedSplit(ok("2026-12-14T14:00:00Z", start: "2026-12-14T11:00:00Z"), naps: [nap]))
     }
 
     @Test("Single-trip plans match the recorded rules-2026.12.3 output")
