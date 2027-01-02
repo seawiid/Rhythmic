@@ -3,12 +3,12 @@ import Testing
 @testable import RhythmicCore
 
 /// Phase 7 (rules-2026.12.10): a prioritise-light window also names the best 30–60 min inside it, and on
-/// the ground what to do if the traveller can't get outside then. Both sit in `extraNote`, so the
+/// the ground what to do if there's no daylight then. Both sit in `extraNote`, so the
 /// golden snapshot (title and detail) is untouched. Engineering checks, not clinical validation.
 @Suite("Light that fits a working day")
 struct WorkingDayLightTests {
     static let marker = "Best 30–60 min:"
-    static let fallback = "If you can't get outside then"
+    static let fallback = "If there's no daylight then"
     static let params = RuleParameters.current
 
     /// Every plan the engine makes for these trips under one profile, with the chain's builder.

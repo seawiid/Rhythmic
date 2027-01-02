@@ -452,7 +452,7 @@ struct Builder {
                 x.extraNote = Self.appending(x.extraNote, "Best 30–60 min: \(Self.hhmm(best.start, block.zoneID))–\(Self.hhmm(best.end, block.zoneID)).")
             }
             if block.segmentID == nil {
-                x.extraNote = Self.appending(x.extraNote, "If you can't get outside then, sit by the brightest window you can or turn every light on for that time: weaker than daylight, but much better than nothing.")
+                x.extraNote = Self.appending(x.extraNote, "If there's no daylight then, turn on every light you can and sit close to the brightest: weaker than daylight, but much better than nothing.")
             }
             return x
         }

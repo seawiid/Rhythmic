@@ -362,6 +362,10 @@ No change. The golden test compares `title` and `detail`, and neither changed.
 3. An in-flight "Seek light" slot shows neither a slice nor an indoor fallback.
 4. Trip B, Wed 10 Feb (the joined slot): one slice line, not several.
 
+## rules-2026.12.12 — wording after dark
+
+The indoor advice under a best time now reads "If there's no daylight then, turn on every light you can and sit close to the brightest…", because many best times fall after dark. The pop-up of a block that names a best time says "The rest of the window still helps" in place of "any time within it". No times or blocks change.
+
 ## rules-2026.12.11 — naps your body clock asks for (v0.8.1)
 
 **These are Linux engine results. No simulator check was done and the iOS target was not compiled.**

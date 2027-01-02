@@ -72,8 +72,12 @@ no new state is needed. Then, for every emitted block with `kind == .prioritizeL
 
 2. Add the indoor fallback, once, to the same note:
 
-   > "If you can't get outside then, sit by the brightest window you can or turn every light on for
-   > that time: weaker than daylight, but much better than nothing."
+   > "If there's no daylight then, turn on every light you can and sit close to the brightest:
+   > weaker than daylight, but much better than nothing."
+
+   (Reworded in rules-2026.12.12: the first wording sent people to a window, and many best times
+   fall after dark. A block that names a best time also says "The rest of the window still helps."
+   in place of "any time within it".)
 
    Only on ground blocks (`segmentID == nil`). In-flight light blocks already say to open the shade
    and use the reading light, and there is no indoor alternative at 38,000 ft.
