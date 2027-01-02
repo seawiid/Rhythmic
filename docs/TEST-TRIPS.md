@@ -193,3 +193,235 @@ Simulator check, iPhone 17 Pro Max, 2026-12-26:
 A plan now covers at most 3 days after its own landing (2 before). It still starts 2 days before the first flight. This is a product choice. The extra day adds sleep, light, caffeine and (when on) melatonin advice, and lowers the end-of-plan number: chain A 9.4 h → 7.9 h, chain C 2.6 h → 1.6 h, chain D 2.6 h → 1.6 h (22:00–05:00). A few light blocks on the old last day are trimmed or gone, because the next night's sleep is now in the plan and no light is sought just before it. The golden snapshot was re-recorded after checking those are the only differences in earlier days.
 
 The dates in the rules-2026.12.6 and 12.7 sections above describe the 2-day limit.
+
+## rules-2026.12.9 — the short night the plan already knows about (v0.7.1)
+
+**The tables below were computed with the 2-day limit after landing, so later days are missing from them.
+
+These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+
+What changed:
+- **N1.** A nap window is also offered after a night the plan itself schedules short: shorter than usual sleep by at least 10% of it or 45 min, whichever is larger. This is a product threshold, not a clinical one. The window says "Your last sleep was about X, shorter than your usual Y…".
+- **K2** applies to the new windows as to any nap window, so "Caffeine OK" ends 1 h before them.
+- **L1.** On the first 2 evenings of a westward stop whose light block falls inside the estimated body night, the block also says that feeling sleepy is normal.
+
+### Nap windows after a short night (trips C and D)
+
+Dates are the day of the window; in brackets, the last sleep against the usual length.
+
+| Usual sleep | Threshold | Chain C | Chain D |
+|---|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | 45 min | Fri 11 (6 h 5 / 7 h), Mon 14 (4 h 10, or 3 h 16 with no pre-shift) | none |
+| 00:30–08:00 | 45 min | Mon 14 (6 h 20 / 7 h 30) | none |
+| 21:00–05:30 | 51 min | Fri 11 (6 h 35 / 8 h 30) | none |
+| 23:30–05:30 | 45 min | Mon 14 (4 h 40 / 6 h) | none |
+| 21:30–07:30 | 1 h | Fri 11 (8 h 35 / 10 h) | Thu 7 (6 h / 10 h) |
+
+Days that were already long keep their window and its earlier wording, short night or not: chain C Thu 10 and Sun 13 (every profile); chain D some of Wed 6, Thu 7, Thu 14 and Sun 17 (it varies by profile).
+
+Short nights with **no** window, because it doesn't fit between 6 h after waking and 5 h before the next sleep: chain C Mon 14 for 21:00–05:30 and 21:30–07:30; chain D Mon 18 for 21:00–05:30.
+
+### Evening sleepiness line, Entebbe
+
+| Usual sleep | Chain C | Chain D |
+|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | Fri 11, Sat 12 | Thu 7, Fri 8 |
+| 00:30–08:00 | Fri 11, Sat 12 | Thu 7, Fri 8 |
+| 23:30–05:30 | Fri 11, Sat 12 | Thu 7, Fri 8 |
+| 21:00–05:30 | Fri 11 (the only evening block) | Thu 7 (the only evening block) |
+| 21:30–07:30 | no evening block | no evening block |
+
+A qualifying block is a ground light block with a ground sleep starting within 6 h of its end **and** overlapping the estimated body night. The body-night test is what makes the line true: it claims your body clock "still thinks it's the middle of the night", so it is only shown where the estimate says exactly that. Two consequences worth knowing:
+
+- On a large westward shift the block can sit in the local afternoon and the line is still right. Chain A shows this: Singapore 11:15–16:15 on Wed 16, when the estimate is about 9 h behind local time.
+- Where an evening light run starts before the body night does, only the later pieces carry it. On trip C's Fri 11 the run starts 18:30 Entebbe but the estimated body night starts about 20:30, so the first (daylight) piece has no line. The pieces are joined into one slot on screen, which carries it once.
+
+### Golden snapshot (not re-recorded)
+
+26 single-trip plans gained a nap window (one each; B · 21:30–07:30 gained two). 22 of them also have "Caffeine OK" ending 1 h before the new window. The test accepts only those two differences. Affected: A3-4, B, `dst`, `fractional` and `afternoonLongHaul`, across various profiles.
+
+### Reminders
+
+Nap windows add no reminders. Because "Caffeine OK" now ends earlier before a new window, the **"Coffee cutoff approaching" reminder moves earlier** on those days, usually by 30 min to 1 h. Where the new window runs up to the caffeine cutoff it moves by more: on trip B at 00:30–08:00 it goes from 14:57 to 10:45. That is correct rather than a side effect — with the window there, 10:15 really is the last caffeine before that night, because the cutoff falls while the window is still running.
+
+### Outstanding simulator checks
+
+1. Trip C, Fri 11 Dec (the day after landing in Entebbe): an "Optional nap" window appears, and its pop-up names the short night.
+2. Trip C, the first two Entebbe evenings (Fri 11, Sat 12): the evening light slot's pop-up carries the sleepiness line; no later one does.
+3. No reminder fires for a nap window.
+
+## rules-2026.12.10 — light windows that fit a working day (v0.8.0)
+
+**These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+
+What changed (L2):
+- Every **ground** "Get daylight", "Bright light" or "Get light" block of 40 min or more now names the best 30–60 min inside it, in its note: "Best 30–60 min: 08:15–09:15." Advancing, the slice starts 2 h after the estimated low point; delaying, 3 h before it. Where a flight, a sunrise or sleep cuts the window so that less than 30 min of the slice is left, the block's first hour is named instead. A block under 40 min gets no line.
+- The note also adds an indoor fallback, stated as weaker than daylight.
+- **Blocks on a flight get neither sentence.** The timeline draws a block's times in the zone of the place you last landed, while a block's own `zoneID` switches to the destination at takeoff, so a clock time named in flight would contradict the slot it sits on. The reminders avoid clock times in flight for the same reason. A test (`noNotesInFlight`) now holds this for every extra line added by rules-2026.12.8, .9 and .10.
+- Both sentences are in `extraNote`, after the evening-sleepiness line where there is one. `title` and `detail` are unchanged, so the golden snapshot is untouched and was not re-recorded.
+- The slice position is a proposed default inside the ranges in `docs/EVIDENCE.md`, not a measured optimum.
+
+### The slice named, trip C home-coming, trip A1 in London and trip B
+
+Times are local to the block. "Fallback" = indoor fallback sentence present.
+
+| Usual sleep | Trip | Day | Block | Window | Slice | Fallback |
+|---|---|---|---|---|---|---|
+| 22:00-05:00 | C home | Tue 15 Dec | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 | C home | Wed 16 Dec | Get daylight | 06:45–10:30 | **07:30–08:30** | yes |
+| 22:00-05:00 | A1 London | Sat 5 Dec | Get light | 22:00–01:00 | **00:00–01:00** | yes |
+| 22:00-05:00 | A1 London | Sun 6 Dec | Get light | 14:45–19:45 | **16:45–17:45** | yes |
+| 22:00-05:00 | A1 London | Mon 7 Dec | Bright light | 16:30–20:00 | **18:30–19:30** | yes |
+| 22:00-05:00 | A1 London | Tue 8 Dec | Bright light | 18:00–21:00 | **20:00–21:00** | yes |
+| 22:00-05:00 | B | Mon 8 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 | B | Tue 9 Feb | Bright light | 04:30–06:30 | **04:30–05:30** | yes |
+| 22:00-05:00 | B | Wed 10 Feb | Bright light | 04:00–06:00 | **04:00–05:00** | yes |
+| 22:00-05:00 | B | Wed 10 Feb | Get light | 08:30–12:00 | **09:00–10:00** | yes |
+| 22:00-05:00 | B | Thu 11 Feb | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 | B | Fri 12 Feb | Get light | 06:30–10:15 | **07:15–08:15** | yes |
+| 00:30-08:00 | C home | Tue 15 Dec | Get daylight | 10:00–14:15 | **11:15–12:15** | yes |
+| 00:30-08:00 | C home | Wed 16 Dec | Get daylight | 09:30–13:15 | **10:15–11:15** | yes |
+| 00:30-08:00 | A1 London | Sun 6 Dec | Seek light (in flight) | 01:00–04:00 | — | no |
+| 00:30-08:00 | A1 London | Sun 6 Dec | Bright light | 18:00–21:30 | **20:00–21:00** | yes |
+| 00:30-08:00 | A1 London | Mon 7 Dec | Bright light | 19:45–22:15 | **21:45–22:15** | yes |
+| 00:30-08:00 | A1 London | Tue 8 Dec | Bright light | 21:15–23:30 | **21:15–22:15** | yes |
+| 00:30-08:00 | B | Mon 8 Feb | Get daylight | 08:00–10:00 | **08:00–09:00** | yes |
+| 00:30-08:00 | B | Tue 9 Feb | Get daylight | 07:30–09:30 | **07:30–08:30** | yes |
+| 00:30-08:00 | B | Wed 10 Feb | Get light | 05:15–09:00 | **06:00–07:00** | yes |
+| 00:30-08:00 | B | Wed 10 Feb | Get daylight | 10:00–15:00 | **12:00–13:00** | yes |
+| 00:30-08:00 | B | Thu 11 Feb | Get daylight | 10:00–14:00 | **11:00–12:00** | yes |
+| 00:30-08:00 | B | Fri 12 Feb | Get daylight | 09:15–13:00 | **10:00–11:00** | yes |
+| 21:00-05:30 | C home | Tue 15 Dec | Get daylight | 07:30–11:45 | **08:45–09:45** | yes |
+| 21:00-05:30 | C home | Wed 16 Dec | Get daylight | 07:15–11:00 | **08:00–09:00** | yes |
+| 21:00-05:30 | A1 London | Sat 5 Dec | Get light | 22:30–01:30 | **00:30–01:30** | yes |
+| 21:00-05:30 | A1 London | Sun 6 Dec | Get light | 15:30–20:00 | **17:30–18:30** | yes |
+| 21:00-05:30 | A1 London | Mon 7 Dec | Bright light | 17:00–20:00 | **19:00–20:00** | yes |
+| 21:00-05:30 | A1 London | Tue 8 Dec | Bright light | 18:30–20:00 | **18:30–19:30** | yes |
+| 21:00-05:30 | B | Mon 8 Feb | Bright light | 05:30–07:30 | **05:30–06:30** | yes |
+| 21:00-05:30 | B | Tue 9 Feb | Bright light | 05:30–07:00 | **05:30–06:30** | yes |
+| 21:00-05:30 | B | Wed 10 Feb | Bright light | 05:15–06:30 | **05:15–06:15** | yes |
+| 21:00-05:30 | B | Wed 10 Feb | Get light | 08:30–12:30 | **09:30–10:30** | yes |
+| 21:00-05:30 | B | Thu 11 Feb | Get daylight | 07:30–11:30 | **08:30–09:30** | yes |
+| 21:00-05:30 | B | Fri 12 Feb | Get daylight | 07:00–10:45 | **07:45–08:45** | yes |
+| 23:30-05:30 | C home | Tue 15 Dec | Get daylight | 07:30–11:45 | **08:45–09:45** | yes |
+| 23:30-05:30 | C home | Wed 16 Dec | Get daylight | 07:15–11:00 | **08:00–09:00** | yes |
+| 23:30-05:30 | A1 London | Sat 5 Dec | Get light | 22:30–01:30 | **00:30–01:30** | yes |
+| 23:30-05:30 | A1 London | Sun 6 Dec | Get light | 15:30–20:30 | **17:30–18:30** | yes |
+| 23:30-05:30 | A1 London | Mon 7 Dec | Bright light | 17:00–21:00 | **19:00–20:00** | yes |
+| 23:30-05:30 | A1 London | Tue 8 Dec | Bright light | 18:30–22:30 | **20:30–21:30** | yes |
+| 23:30-05:30 | B | Mon 8 Feb | Bright light | 05:30–07:30 | **05:30–06:30** | yes |
+| 23:30-05:30 | B | Tue 9 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 23:30-05:30 | B | Wed 10 Feb | Bright light | 04:30–06:30 | **04:30–05:30** | yes |
+| 23:30-05:30 | B | Wed 10 Feb | Get light | 08:30–12:30 | **09:30–10:30** | yes |
+| 23:30-05:30 | B | Thu 11 Feb | Get daylight | 07:30–11:30 | **08:30–09:30** | yes |
+| 23:30-05:30 | B | Fri 12 Feb | Get daylight | 07:00–10:45 | **07:45–08:45** | yes |
+| 21:30-07:30 | C home | Tue 15 Dec | Get daylight | 09:30–13:45 | **10:45–11:45** | yes |
+| 21:30-07:30 | C home | Wed 16 Dec | Get daylight | 09:15–12:45 | **09:45–10:45** | yes |
+| 21:30-07:30 | A1 London | Sun 6 Dec | Seek light (in flight) | 00:30–03:30 | — | no |
+| 21:30-07:30 | A1 London | Sun 6 Dec | Bright light | 17:30–20:00 | **19:30–20:00** | yes |
+| 21:30-07:30 | A1 London | Mon 7 Dec | Bright light | 19:15–20:00 | **19:15–20:00** | yes |
+| 21:30-07:30 | B | Mon 8 Feb | Get daylight | 07:30–09:30 | **07:30–08:30** | yes |
+| 21:30-07:30 | B | Tue 9 Feb | Get light | 07:00–09:00 | **07:00–08:00** | yes |
+| 21:30-07:30 | B | Wed 10 Feb | Get light | 05:15–08:30 | **05:30–06:30** | yes |
+| 21:30-07:30 | B | Wed 10 Feb | Get daylight | 09:30–14:30 | **11:30–12:30** | yes |
+| 21:30-07:30 | B | Thu 11 Feb | Get daylight | 09:30–13:30 | **10:30–11:30** | yes |
+| 21:30-07:30 | B | Fri 12 Feb | Get daylight | 09:00–12:30 | **09:30–10:30** | yes |
+| 22:00-05:00 off | C home | Tue 15 Dec | Get daylight | 06:45–10:30 | **07:30–08:30** | yes |
+| 22:00-05:00 off | C home | Wed 16 Dec | Get light | 05:45–09:30 | **06:30–07:30** | yes |
+| 22:00-05:00 off | A1 London | Sat 5 Dec | Get light | 21:00–00:00 | **23:00–00:00** | yes |
+| 22:00-05:00 off | A1 London | Sun 6 Dec | Get light | 13:45–18:45 | **15:45–16:45** | yes |
+| 22:00-05:00 off | A1 London | Mon 7 Dec | Get light | 15:30–20:00 | **17:30–18:30** | yes |
+| 22:00-05:00 off | A1 London | Tue 8 Dec | Bright light | 17:00–20:00 | **19:00–20:00** | yes |
+| 22:00-05:00 off | B | Mon 8 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 off | B | Tue 9 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 off | B | Wed 10 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 off | B | Wed 10 Feb | Get light | 08:30–13:00 | **10:00–11:00** | yes |
+| 22:00-05:00 off | B | Thu 11 Feb | Get daylight | 07:00–12:00 | **09:00–10:00** | yes |
+| 22:00-05:00 off | B | Fri 12 Feb | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 standard | C home | Tue 15 Dec | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 standard | C home | Wed 16 Dec | Get daylight | 06:45–10:30 | **07:30–08:30** | yes |
+| 22:00-05:00 standard | A1 London | Sat 5 Dec | Get light | 22:00–01:00 | **00:00–01:00** | yes |
+| 22:00-05:00 standard | A1 London | Sun 6 Dec | Get light | 14:45–19:45 | **16:45–17:45** | yes |
+| 22:00-05:00 standard | A1 London | Mon 7 Dec | Bright light | 16:30–20:00 | **18:30–19:30** | yes |
+| 22:00-05:00 standard | A1 London | Tue 8 Dec | Bright light | 18:00–21:00 | **20:00–21:00** | yes |
+| 22:00-05:00 standard | B | Mon 8 Feb | Bright light | 05:00–07:00 | **05:00–06:00** | yes |
+| 22:00-05:00 standard | B | Tue 9 Feb | Bright light | 04:00–06:00 | **04:00–05:00** | yes |
+| 22:00-05:00 standard | B | Wed 10 Feb | Bright light | 04:00–06:00 | **04:00–05:00** | yes |
+| 22:00-05:00 standard | B | Wed 10 Feb | Get light | 08:30–12:00 | **09:00–10:00** | yes |
+| 22:00-05:00 standard | B | Thu 11 Feb | Get daylight | 07:00–11:15 | **08:15–09:15** | yes |
+| 22:00-05:00 standard | B | Fri 12 Feb | Get light | 06:30–10:15 | **07:15–08:15** | yes |
+
+### Golden snapshot (not re-recorded)
+
+No change. The golden test compares `title` and `detail`, and neither changed.
+
+### Outstanding simulator checks (none done)
+
+1. Trip C after landing home, or trip A1 in London: tap a "Get daylight" slot — the pop-up names a best 30–60 min and the indoor fallback.
+2. The Now card during a light block shows the same line.
+3. An in-flight "Seek light" slot shows neither a slice nor an indoor fallback.
+4. Trip B, Wed 10 Feb (the joined slot): one slice line, not several.
+
+## rules-2026.12.11 — naps your body clock asks for (v0.8.1)
+
+**These are Linux engine results. No simulator check was done and the iOS target was not compiled.**
+
+What changed:
+- **N1 short night.** The fraction went from 10% to 30% of usual sleep (the 45 min floor stays, and now never binds). At 30% the trigger fires almost only on cut-short flight sleep.
+- **N1 body clock.** A third trigger: the day after a night whose sleep the plan starts later than halfway through the estimated body night, or schedules not at all. The window says "The plan kept you up past the middle of your body clock's night…".
+- One window carries one explanation, in a fixed order: long day, then short night, then body clock.
+
+### What the 30% raise costs, measured before choosing it
+
+Short-night days on trip C. The Entebbe arrival night is 6 h 05 against a usual 7 h — a **13%** deficit — so it drops at 20%, not only at 30%.
+
+| Usual sleep | at 10% (was) | at 20% | at 30% (now) |
+|---|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | Fri 11, Mon 14 | Mon 14 | Mon 14 |
+| 00:30–08:00 | Mon 14 | none | none |
+| 21:00–05:30 | Fri 11 | Fri 11 | none |
+| 23:30–05:30 | Mon 14 | Mon 14 | none |
+| 21:30–07:30 | Fri 11 | none | none |
+
+### Days the body-clock trigger fires
+
+Days carrying the body-clock wording. A day already read as a long day or a short night keeps that wording and is not listed here.
+
+| Usual sleep | Chain C | Chain D |
+|---|---|---|
+| 22:00–05:00 (also no / standard pre-shift) | Fri 11, Wed 16 | Wed 20 |
+| 00:30–08:00 | Fri 11, Wed 16 | Sun 17, Mon 18, Tue 19, Wed 20 |
+| 21:00–05:30 | Fri 11, Wed 16 | Wed 20 |
+| 23:30–05:30 | Fri 11, Mon 14, Wed 16 | Fri 8, Sun 17, Wed 20 |
+| 21:30–07:30 | Fri 11, Wed 16 | Wed 20 |
+
+**Fri 11 Dec fires for all seven profiles**, and at 30% nothing else covers it. That is the case the field check raised: the night is near-normal in length but ends at 00:55 Entebbe, when the body clock reads about 05:55. Wed 16 is two nights after landing home, still going to bed past the body-night midpoint.
+
+### How often a window appears at all
+
+Counting every N1 window, from any of the three triggers, across the seven profiles:
+
+| Chain | Length | Days with a window |
+|---|---|---|
+| C (SIN ⇄ EBB) | ~10 days | 4–5 |
+| D (Africa chain) | ~15 days | 3–7 |
+| A (SIN → LHR → LAX → SIN) | ~13 days | 9–11 |
+
+Chain A is worth a look in the simulator. Three long-haul legs in 13 days leave the traveller misaligned nearly throughout, and the body-clock trigger alone accounts for 5–7 of those days, so a window appears on most days of the chain. That density is inherent to the chain rather than to the threshold: moving the trigger point later than the midpoint (0.6 or 0.7 of usual sleep into the body night) only takes chain A to 8–10 days, while costing trip C one of its two days. If it reads as noise on screen, it is a one-parameter change.
+
+### Golden snapshot (not re-recorded)
+
+72 single-trip plans gained a nap window against the recorded rules-2026.12.3 output, 69 of them with a "Caffeine OK" block shortened or split around it. The test accepts only those differences; a nap splitting a "Caffeine OK" block in two (caffeine resumes when the window ends, K2) is newly allowed, and that allowance is itself tested.
+
+Against rules-2026.12.10 rather than the golden baseline: 115 nap windows added, 13 removed (the 10% → 30% raise), across 72 of the single-trip plans. No plan gained more than 3.
+
+### Reminders
+
+Unchanged in kind: nap windows still add no reminders. More windows means the "Coffee cutoff approaching" reminder moves earlier on more days, as in rules-2026.12.9.
+
+### Outstanding simulator checks
+
+1. Trip C, Fri 11 Dec: the "Optional nap" window's pop-up now names the body clock, not a short night.
+2. Trip C, Mon 14 Dec: for 22:00–05:00 the pop-up still names the short flight sleep (4 h 10 of 7 h).
+3. Chain A: whether a window on 9–11 of 13 days reads as useful or as noise.
+4. No reminder fires for a nap window.

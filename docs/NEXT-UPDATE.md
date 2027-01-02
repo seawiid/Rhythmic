@@ -229,22 +229,41 @@ The cap (elapsed time × the C2 rate) was built and compared on chains A, C and 
 - [x] Run the engine across several usual-sleep profiles, not just 22:00–05:00, and show the user a table. A fix that only suits his own sleep pattern is not a fix (see Phase 1 and the golden profiles).
 - [x] Golden tests (no re-record needed; no block changed) and results recorded in `docs/TEST-TRIPS.md`.
 
-## Phase 6B — The short night the plan already knows about → v0.7.1 · Sonnet
+## Phase 6B — The short night the plan already knows about → v0.7.1 · Sonnet · ✅ done 2026-12-25
 
 Branch `feature/short-night`. Rules version `rules-2026.12.9`. Small, and it follows Phase 6.
 
-- [ ] N1 only offers a nap window after a long awake span, so trip C got nothing on the two days after its shortest nights. Offer the window on the day after a night the plan itself has scheduled short — an arrival night below the traveller's usual length is knowable before departure. Keep it optional and unnotified, as N1 is now.
-- [ ] Add a line to the first evenings of a westward stop saying why the evening light block is there: sleepiness around the body clock's night is expected, and the block is what holds it off. The traveller dozed off at about 21:00 on three separate evenings with no warning in the plan.
-- [ ] Not in scope: anything about habitual evening dozing as a sleep pattern. The user decided on 2026-12-17 to leave that out — don't add a preference or a toggle for it.
+**Status:** built in v0.7.1-beta.1, not yet checked in the simulator. Spec: `docs/specs/PHASE-6B-SHORT-NIGHT.md`. Four points in it changed during the build: a night counts as short at 10% of usual sleep or 45 min, whichever is larger (not a flat 1 h); "Caffeine OK" also ends 1 h before the new windows (K2); the sleepiness line goes on the first 2 evenings that have an evening light block (no date cut-off); and the tests check properties across profiles rather than named days. Results are in `docs/TEST-TRIPS.md`.
 
-## Phase 7 — Light windows that fit a working day → v0.8.0 · Opus spec, Sonnet build
+- [x] N1 only offers a nap window after a long awake span, so trip C got nothing on the two days after its shortest nights. Offer the window on the day after a night the plan itself has scheduled short — an arrival night below the traveller's usual length is knowable before departure. Keep it optional and unnotified, as N1 is now.
+- [x] Add a line to the first evenings of a westward stop saying why the evening light block is there: sleepiness around the body clock's night is expected, and the block is what holds it off. The traveller dozed off at about 21:00 on three separate evenings with no warning in the plan.
+- [x] Not in scope: anything about habitual evening dozing as a sleep pattern. The user decided on 2026-12-17 to leave that out — don't add a preference or a toggle for it.
 
-Branch `feature/working-day-light`. The traveller couldn't follow "Get daylight 07:00–11:15" because he was in an office, which is the one failure he raised himself.
+## Phase 7 — Light windows that fit a working day → v0.8.0 · Opus spec, Sonnet build · ✅ done 2026-12-25
 
-- [ ] Name the best 30–60 min inside a priority window rather than handing over the whole span. For an advance that is the start of the window; confirm from the response curves before fixing it.
-- [ ] Give an indoor fallback in the detail text for people who can't get outside in the window at all, and be honest that it is weaker than daylight (L2 already says a screen isn't equivalent).
-- [ ] **Needs a decision before building:** whether this uses a new preference (working hours, or a simple "I'm usually indoors on weekdays") or is wording only. A preference means `Preferences` changes and old saved data must still decode.
-- [ ] Probably no rules-version bump if it is wording only; definitely one if a preference changes the windows.
+Branch `feature/working-day-light`. Rules version `rules-2026.12.10`. The traveller couldn't follow "Get daylight 07:00–11:15" because he was in an office, which is the one failure he raised himself.
+
+**Status:** built in v0.8.0-beta.1 on the Linux engine, not yet checked in the simulator. Spec: `docs/specs/PHASE-7-WORKING-DAY-LIGHT.md`. Results are in `docs/TEST-TRIPS.md`. **Correction to this plan:** the guess below ("for an advance that is the start of the window") was checked against the response curves already recorded in `docs/EVIDENCE.md` and is wrong. The advance region peaks about 2 h (Revell & Eastman 2005) to 4 h (Khalsa 2003) after the low point, so the slice starts 2 h after it; delaying, it starts 3 h before it.
+
+- [x] Name the best 30–60 min inside a priority window rather than handing over the whole span. ~~For an advance that is the start of the window; confirm from the response curves before fixing it.~~ Checked: not the start. Advancing, the slice is [Tmin + 2 h, Tmin + 3 h); delaying, [Tmin − 3 h, Tmin − 2 h). It is named in the block's note (`extraNote`), not `detail`, so the golden snapshot is not re-recorded.
+- [x] Give an indoor fallback for people who can't get outside in the window at all, and be honest that it is weaker than daylight (L2 already says a screen isn't equivalent). On ground blocks only.
+- [x] **Decision:** wording only. No new preference, so `Preferences` is unchanged and nothing new has to decode (the user, 2026-12-25).
+- [x] The rules version bumps, because the plan's output text changes.
+
+---
+
+## Phase 8 — Naps your body clock asks for → v0.8.1 · Opus spec and build · ✅ done 2026-12-26
+
+Branch `feature/body-clock-nap`. Rules version `rules-2026.12.11`. Two changes to N1, asked for by the user and measured before either was built. Spec: `docs/specs/PHASE-8-BODY-CLOCK-NAP.md`. Results in `docs/TEST-TRIPS.md`.
+
+**Status:** built on the Linux engine, 176 tests pass, **not yet checked in the simulator**. The golden snapshot was not re-recorded.
+
+- [x] Short-night fraction 10% → 30% of usual sleep. Measured at 10 / 20 / 30% across the seven profiles on trips C and D first. The user's hypothesis was right and then some: the Entebbe arrival night is 6 h 05 of a usual 7 h, a **13%** deficit, so it drops at 20% as well as at 30%.
+- [x] A third trigger on the body clock: the day after a night whose sleep the plan starts later than **halfway through the estimated body night**, or schedules not at all. Fires on Fri 11 Dec for all seven profiles, so it covers the arrival night the 30% raise drops — and for a better reason, since that night is near-normal in length but ends when the body clock reads about 05:55.
+- [x] **Decisions (the user, 2026-12-26):** 30% together with the new trigger, and the midpoint definition. Two alternatives were measured and rejected: literal body-clock midnight (fires on ordinary nights for a late-bedtime sleeper) and the C1 low point (never fires for the 00:30–08:00 profile).
+- [x] Both thresholds are declared in `EVIDENCE.md` as product choices with no source behind them.
+
+**Open question for the simulator, not a defect.** On chain A — three long-hauls in 13 days — a window now appears on 9 to 11 days. That density is inherent to the chain, not to the threshold: moving the trigger later than the midpoint only takes it to 8–10 while costing trip C a day. If it reads as noise, `napBodyMidpointFraction` is a one-parameter change.
 
 ---
 
