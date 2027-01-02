@@ -23,8 +23,8 @@ public struct Rule: Codable, Hashable, Sendable, Identifiable {
 }
 
 public enum RuleBook {
-    public static let version = "rules-2026.12.8"
-    static let reviewed = "2026-12-25"
+    public static let version = "rules-2026.12.12"
+    static let reviewed = "2026-12-26"
 
     static let cdc = "CDC Yellow Book 2026, Jet Lag Disorder — https://www.cdc.gov/yellow-book/hcp/travel-air-sea/jet-lag-disorder.html"
     static let eastman2005 = "Eastman et al. 2005, Sleep 28(1) — https://pmc.ncbi.nlm.nih.gov/articles/PMC1249488/"
@@ -95,13 +95,13 @@ public enum RuleBook {
              plainExplanation: "Light after your body clock's low point moves it earlier; light before it moves it later. So the plan schedules bright light on one side and keeps light low for about 6 hours on the other, depending on which way you need to shift. If that window falls while you're asleep, the sleep block tells you what to do if you're awake inside it.",
              basis: .sourceSupported, sources: [cdc, khalsa2003, stHilaire2012, revell2005, waterhouse2007, serkh2014, sack2010],
              evidenceType: "Clinical guidance, human light-response studies, review, published model",
-             assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate. Windows follow the direction the estimate is moving now, and stop once it reaches local time. At stops under 2 days only optional light is shown. When the reduce window falls inside planned sleep it is not drawn in the light lane; the sleep block and the Now card name the time instead (rules-2026.12.8). Sleep on a flight is excluded: rule Z6 governs light there.",
+             assumptions: "Reduce window 6 h (the width used in the Waterhouse 2007 light table; human light-response curves show no long insensitive gap). Prioritise 5 h and helpful 3 h are proposed defaults, not validated doses. Windows are anchored at the estimated low point (C1), which is itself an estimate. Windows follow the direction the estimate is moving now, and stop once it reaches local time. At stops under 2 days only optional light is shown. When the reduce window falls inside planned sleep it is not drawn in the light lane; the sleep block and the Now card name the time instead (rules-2026.12.8). Sleep on a flight is excluded: rule Z6 governs light there. On the first 2 evenings of a westward stop whose light block falls inside the traveller's estimated body night, that block also says why it is there, because sleepiness around the body clock's night is expected and the block is what holds it off. The body-night test, not a local-time one, is what makes the claim true: on a large westward shift the block can sit in the local afternoon (rules-2026.12.9).",
              reviewed: reviewed),
         Rule(id: "L2", title: "Daylight vs bright light",
-             plainExplanation: "When the sun is up where you are, the plan suggests daylight outdoors. Otherwise it suggests bright indoor light. A phone or laptop screen is not equivalent to daylight. Never look at the sun, and don't reduce visibility while driving or doing anything safety-critical.",
+             plainExplanation: "When the sun is up where you are, the plan suggests daylight outdoors. Otherwise it suggests bright indoor light. A phone or laptop screen is not equivalent to daylight. Never look at the sun, and don't reduce visibility while driving or doing anything safety-critical. Because a whole window is hard to use on a working day, the plan also names the best 30–60 min inside it, and what to do if you can't get outside then.",
              basis: .proposedDefault, sources: [cdc, eastman2005],
              evidenceType: "Guidance + lab protocol (intermittent ~5000 lux)",
-             assumptions: "30–60 min outdoors is a practical suggestion, not an established equivalent dose. Sunrise/sunset is calculated for the airport location.",
+             assumptions: "30–60 min outdoors is a practical suggestion, not an established equivalent dose. Sunrise/sunset is calculated for the airport location. The named slice is a proposed default inside the ranges the response curves give: advancing, Khalsa 2003 peaks about 4 h after the low point and Revell & Eastman 2005 about 2 h after, so the slice starts 2 h after it; delaying, the two put the deepest effect 4.6 h and 1–2 h before, so the slice starts 3 h before it. Naming a slice is a usability choice, not a measured optimum, and the rest of the window still helps. Only blocks on the ground name one: the timeline draws an in-flight block's times in the zone of the place last landed, so a clock time named there would contradict the slot it sits on (rules-2026.12.10). The indoor fallback is explicitly weaker than daylight (L2 already refuses to present a screen as equivalent).",
              reviewed: reviewed),
         Rule(id: "L3", title: "Dim light before bed",
              plainExplanation: "Keep lights low in the hour before planned sleep. Light advice stops when this hour starts, so it doesn't make falling asleep harder.",
@@ -152,10 +152,10 @@ public enum RuleBook {
              assumptions: "Offered when main sleep on a flight ends at least 3 h before the descent (landing − 45 min). The window is the last 1.5 h before the descent; about 20–90 min suggested. Thresholds are product choices, not evidence-based doses.",
              reviewed: reviewed),
         Rule(id: "N1", title: "Optional short naps",
-             plainExplanation: "On long days, the plan shows a window where a short nap (about 20 minutes) is OK. The window is when it's fine to nap, not how long to sleep. Getting enough rest matters more than following the plan exactly.",
+             plainExplanation: "On long days, the plan shows a window where a short nap (about 20 minutes) is OK. The window is when it's fine to nap, not how long to sleep. Getting enough rest matters more than following the plan exactly. A window is also offered on the day after a night the plan itself schedules short, and on the day after a night the plan keeps you up past the middle of your body clock's night.",
              basis: .sourceSupported, sources: [cdc],
              evidenceType: "Clinical guidance (20–30 min naps; longer naps may disrupt night sleep)",
-             assumptions: "Offered when a day is at least 1.5 h longer than your usual waking day (and at least 16 h), ending at least 5 h before main sleep. Up to 3 h, placed late in the allowed range. Thresholds are proposed defaults.",
+             assumptions: "Offered when a day is at least 1.5 h longer than your usual waking day (and at least 16 h), ending at least 5 h before main sleep. Up to 3 h, placed late in the allowed range. Thresholds are proposed defaults. A night shorter than the traveller's usual sleep by at least 30% of it, or 45 min, whichever is larger, makes the next day eligible even when it isn't a long day (rules-2026.12.9, fraction raised from 10% in rules-2026.12.11). A third trigger (rules-2026.12.11): if the plan starts a night's sleep later than halfway through that body night, or schedules no sleep in it at all, the day after is eligible. All three are product thresholds, not clinical ones, and no source supports the numbers. 30% and the halfway point were chosen together: at 30% the short-night trigger fires only on cut-short flight sleep, and the body-clock trigger is what covers an arrival night that is near-normal in length but ends deep in the body night, which is the case the first trip field check raised.",
              reviewed: reviewed),
         Rule(id: "K1", title: "Caffeine cutoff",
              plainExplanation: "Caffeine is fine earlier in the day if you already use it. Stop about 8 hours before planned sleep (10 if you're sensitive). 'Permitted' doesn't mean drink continuously.",
@@ -260,6 +260,31 @@ public struct RuleParameters: Sendable {
     public var melatoninAfternoonHoursBeforeBodyBed = 4.5 // M3
     public var melatoninEarliestLocalMinutes = 12.0 * 60 // M3: never before midday
     public var melatoninAfternoonMarginMinutes = 30.0 // M3: otherwise keep the bedtime dose
+
+    // rules-2026.12.9
+    /// A night the plan schedules shorter than the traveller's usual sleep by at least this fraction of
+    /// it, or by `shortNightMinDeficitHours`, whichever is larger, makes the next day eligible for an
+    /// optional nap window even when it isn't a long day (rule N1, rules-2026.12.9; raised from 0.10 to
+    /// 0.30 in rules-2026.12.11, when N1 gained the body-clock trigger below).
+    public var shortNightDeficitFraction = 0.30
+    public var shortNightMinDeficitHours = 0.75
+    /// How many evenings after landing at a westward stop explain why the light block is there. Only
+    /// evenings whose light block falls inside the estimated body night count (rules-2026.12.9).
+    public var bodyNightLightExplainBlocks = 2
+
+    /// N1's third trigger. The traveller counts as kept up past their body clock's midnight when the plan
+    /// starts that night's sleep later than this fraction of their usual sleep into the body night. 0.5 is
+    /// the midpoint of the body night, which scales with how long the traveller normally sleeps.
+    public var napBodyMidpointFraction = 0.5
+
+    // rules-2026.12.10
+    /// Where inside a prioritise-light window to name the best 30–60 min (rule L2). Advancing, the
+    /// response curves peak about 2 h (Revell & Eastman 2005) to 4 h (Khalsa 2003) after the estimated
+    /// low point; delaying, they are deepest 1–2 h (Revell & Eastman) to 4.6 h (Khalsa) before it.
+    /// These are proposed defaults inside those ranges, not a measured optimum.
+    public var bestLightAfterTminHours = 2.0    // advancing: slice starts Tmin + 2 h
+    public var bestLightBeforeTminHours = 3.0   // delaying: slice starts Tmin − 3 h
+    public var bestLightSliceHours = 1.0
 
     public static let current = RuleParameters()
 }

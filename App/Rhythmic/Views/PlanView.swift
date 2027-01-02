@@ -374,7 +374,7 @@ struct CurrentActionCard: View {
         var sub = "Until \(TimeFmt.clock(end, trip: plan.trip, relativeTo: now))"
         if let s = current.block.displaySubtitle { sub += " · \(s)" }
         return Content(icon: current.block.kind.icon, title: current.block.displayTitle, subtitle: sub,
-                       note: current.block.nightLightNote(at: now),
+                       note: current.block.extraNote(at: now),
                        next: nextStep(after: now, current: current, items: all))
     }
 
@@ -422,7 +422,7 @@ struct BlockDetail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(block.detail)
                         .font(.body.weight(.medium)).foregroundStyle(Palette.ink)
-                    if let n = block.nightLightNote {
+                    if let n = block.extraNote {
                         Text(n).font(.callout).foregroundStyle(Palette.secondary)
                     }
                     if block.kind == .melatonin {
@@ -435,7 +435,9 @@ struct BlockDetail: View {
                         .font(.callout.weight(.semibold)).foregroundStyle(Palette.ink)
                     }
                     if let r = block.recommendedMinutes {
-                        Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min, any time within it.")
+                        // A block that names its best time doesn't also say "any time".
+                        let namesBestTime = block.extraNote?.contains("Best 30–60 min:") == true
+                        Text("This is a \(TimeFmt.duration(block.span.duration)) window. Suggested: \(r.lowerBound)–\(r.upperBound) min\(namesBestTime ? ". The rest of the window still helps." : ", any time within it.")")
                             .font(.callout.weight(.medium)).foregroundStyle(Palette.secondary)
                     }
                 }
